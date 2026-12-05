@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}My Profile – UniDesk{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="ud-card p-4 p-md-5">
+      <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+          <h1 class="h4 fw-bold mb-1">Account Profile</h1>
+          <p class="text-muted small mb-0">{{ user.email }} &middot; {{ user.get_role_display }}</p>
+        </div>
+        {% if user.registration_number %}
+          <span class="ref-pill">{{ user.registration_number }}</span>
+        {% endif %}
+      </div>
+
+      <form method="post">
+        {% csrf_token %}
+        {% if form.errors %}<div class="alert alert-danger" role="alert">{{ form.errors }}</div>{% endif %}
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label for="{{ form.full_name.id_for_label }}" class="form-label fw-semibold small">Full Name</label>
+            {{ form.full_name }}
+          </div>
+          <div class="col-md-6">
+            <label for="{{ form.phone_number.id_for_label }}" class="form-label fw-semibold small">Phone Number</label>
+            {{ form.phone_number }}
+          </div>
+          {% if form.degree_program %}
+            <div class="col-md-6">
+              <label for="{{ form.degree_program.id_for_label }}" class="form-label fw-semibold small">Degree Program</label>
+              {{ form.degree_program }}
+            </div>
+          {% endif %}
+          {% if form.semester %}
+            <div class="col-md-6">
+              <label for="{{ form.semester.id_for_label }}" class="form-label fw-semibold small">Semester</label>
+              {{ form.semester }}
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center">
+          <a href="{% url 'portal:dashboard_redirect' %}" class="btn btn-outline-secondary">Back to Dashboard</a>
+          <button type="submit" class="btn btn-navy px-4">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

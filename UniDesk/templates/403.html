@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Access Restricted – UniDesk{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-5">
+  <div class="col-md-7 col-lg-6">
+    <div class="ud-card p-5 text-center">
+      <div class="ud-stat-icon bg-danger bg-opacity-10 text-danger mx-auto mb-3" style="width: 56px; height: 56px;">
+        <i data-lucide="shield-alert" style="width: 28px; height: 28px;"></i>
+      </div>
+      <h2 class="h4 fw-bold mb-2">Access Restricted</h2>
+      <p class="text-muted mb-4">
+        {{ exception|default:"You do not have authorization to view this record or workspace. Applications and attached documents are strictly protected by university role permissions." }}
+      </p>
+      <div class="d-flex justify-content-center gap-2">
+        <a href="{% url 'portal:dashboard_redirect' %}" class="btn btn-navy px-4">Return to My Dashboard</a>
+        <a href="{% url 'portal:landing' %}" class="btn btn-outline-secondary px-4">Home</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

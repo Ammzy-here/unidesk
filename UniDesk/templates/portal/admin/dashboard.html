@@ -1,0 +1,277 @@
+{% extends 'base.html' %}
+{% load portal_tags %}
+{% block title %}Administrator Dashboard – UniDesk{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">University Administration Dashboard</h1>
+    <p class="text-muted small mb-0">Review student applications and complaints, assign departments in one click, and manage case progress.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'portal:admin_departments' %}" class="btn btn-outline-primary btn-sm">
+      <i data-lucide="building-2" style="width: 14px; height: 14px;"></i>
+      <span>Departments</span>
+    </a>
+    <a href="{% url 'portal:admin_categories' %}" class="btn btn-outline-primary btn-sm">
+      <i data-lucide="layers" style="width: 14px; height: 14px;"></i>
+      <span>Categories</span>
+    </a>
+    <a href="{% url 'portal:admin_staff' %}" class="btn btn-outline-primary btn-sm">
+      <i data-lucide="users" style="width: 14px; height: 14px;"></i>
+      <span>Staff Accounts</span>
+    </a>
+    <a href="{% url 'portal:admin_faqs' %}" class="btn btn-outline-primary btn-sm">
+      <i data-lucide="book-open" style="width: 14px; height: 14px;"></i>
+      <span>Manage FAQs</span>
+    </a>
+  </div>
+</div>
+
+<!-- Metrics Row -->
+<div class="ud-kpi-grid mb-4">
+  <div class="ud-stat-card">
+    <div class="small text-muted fw-semibold">Total Cases</div>
+    <div class="h3 fw-bold mb-0 mt-1">{{ stats.total }}</div>
+  </div>
+  <div class="ud-stat-card">
+    <div class="small text-muted fw-semibold">Pending</div>
+    <div class="h3 fw-bold mb-0 mt-1 text-secondary">{{ stats.pending }}</div>
+    {% if stats.unassigned %}
+      <a href="?department=unassigned" class="small text-danger fw-semibold text-decoration-none d-inline-block mt-1">
+        {{ stats.unassigned }} unassigned &rarr;
+      </a>
+    {% endif %}
+  </div>
+  <div class="ud-stat-card">
+    <div class="small text-muted fw-semibold">Under Review</div>
+    <div class="h3 fw-bold mb-0 mt-1 text-primary">{{ stats.under_review }}</div>
+  </div>
+  <div class="ud-stat-card">
+    <div class="small text-muted fw-semibold">Approved</div>
+    <div class="h3 fw-bold mb-0 mt-1 text-success">{{ stats.approved }}</div>
+  </div>
+  <div class="ud-stat-card">
+    <div class="small text-muted fw-semibold">Rejected</div>
+    <div class="h3 fw-bold mb-0 mt-1 text-danger">{{ stats.rejected }}</div>
+  </div>
+  <div class="ud-stat-card">
+    <div class="small text-muted fw-semibold">Open Complaints</div>
+    <div class="h3 fw-bold mb-0 mt-1 text-warning">{{ stats.open_complaints }}</div>
+  </div>
+  <div class="ud-stat-card">
+    <div class="small text-muted fw-semibold">Completed</div>
+    <div class="h3 fw-bold mb-0 mt-1">{{ stats.completed }}</div>
+    <div class="small text-muted mt-1">
+      {% if stats.avg_processing_hours is not None %}Avg {{ stats.avg_processing_hours }} hrs{% else %}No completed yet{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Search & Filters -->
+<form method="get" class="ud-card p-3 p-md-4 mb-4">
+  {% if date_form.errors %}<div class="alert alert-danger mb-3" role="alert">{{ date_form.errors }}</div>{% endif %}
+  <div class="row g-3">
+    <div class="col-12 col-md-6 col-lg-4">
+      <label for="filter-q" class="form-label small fw-semibold mb-1">Search</label>
+      <input id="filter-q" type="text" name="q" value="{{ filters.q }}" class="form-control form-control-sm" placeholder="Ref no, student name, reg no, or subject...">
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+      <label for="filter-category" class="form-label small fw-semibold mb-1">Category</label>
+      <select id="filter-category" name="category" class="form-select form-select-sm">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat.id }}" {% if filters.category == cat.id|stringformat:'s' %}selected{% endif %}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+      <label for="filter-department" class="form-label small fw-semibold mb-1">Department</label>
+      <select id="filter-department" name="department" class="form-select form-select-sm">
+        <option value="">All Departments</option>
+        <option value="unassigned" {% if filters.department == 'unassigned' %}selected{% endif %}>Unassigned Only</option>
+        {% for dept in departments %}
+          <option value="{{ dept.id }}" {% if filters.department == dept.id|stringformat:'s' %}selected{% endif %}>{{ dept.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-2">
+      <label for="filter-status" class="form-label small fw-semibold mb-1">Status</label>
+      <select id="filter-status" name="status" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+  <div class="row g-3 align-items-end mt-1">
+    <div class="col-6 col-md-4 col-lg-3">
+      <label for="filter-date-from" class="form-label small fw-semibold mb-1">Submitted From</label>
+      <input id="filter-date-from" type="date" name="date_from" value="{{ filters.date_from }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+      <label for="filter-date-to" class="form-label small fw-semibold mb-1">Submitted To</label>
+      <input id="filter-date-to" type="date" name="date_to" value="{{ filters.date_to }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-12 col-md-4 col-lg-6 d-flex flex-wrap justify-content-md-end gap-2">
+      <button type="submit" class="btn btn-sm btn-navy px-4">
+        <i data-lucide="sliders-horizontal" style="width: 14px; height: 14px;"></i>
+        <span>Apply Filters</span>
+      </button>
+      {% if filters.q or filters.category or filters.department or filters.status or filters.date_from or filters.date_to %}
+        <a href="{% url 'portal:admin_dashboard' %}" class="btn btn-sm btn-outline-secondary px-3" title="Reset filters">
+          <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+          <span>Reset</span>
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</form>
+
+<!-- Application & Complaint Management (Full Width, Top-to-Bottom, Zero Horizontal Scroll) -->
+<div class="ud-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h2 class="h5 fw-bold mb-0">Application &amp; Complaint Management</h2>
+      <p class="small text-muted mb-0">All student details, status, quick department assignment, and management controls in one clear view.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      {% if filters.department != 'unassigned' and stats.unassigned %}
+        <a href="?department=unassigned" class="btn btn-sm btn-ud-amber">
+          <span>Unassigned ({{ stats.unassigned }})</span>
+        </a>
+      {% elif filters.department == 'unassigned' %}
+        <a href="{% url 'portal:admin_dashboard' %}" class="btn btn-sm btn-outline-secondary">
+          <span>Show All</span>
+        </a>
+      {% endif %}
+      <span class="badge bg-light text-dark border px-2 py-1">{{ applications|length }} record(s)</span>
+    </div>
+  </div>
+
+  {% if applications %}
+    <div class="ud-case-list">
+      {% for app in applications %}
+        <div class="ud-case-row {% if not app.assigned_department %}is-unassigned{% endif %}">
+          <!-- Top Line: Reference, Student Name, Reg No, Type, Date, Status -->
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span class="ref-pill">{{ app.reference_number }}</span>
+              <span class="fw-bold text-dark">{{ app.student_name }}</span>
+              <span class="text-muted small text-nowrap">({{ app.registration_number }})</span>
+              <span class="text-muted d-none d-sm-inline">&middot;</span>
+              <span class="badge bg-light text-dark border fw-medium">{{ app.service_category.name }}</span>
+              {% if app.is_complaint %}
+                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Complaint</span>
+              {% endif %}
+            </div>
+            <div class="d-flex align-items-center gap-2 ms-sm-auto">
+              <span class="small text-muted text-nowrap">{{ app.submitted_at|date:"M d, Y" }}</span>
+              <span class="badge-status {{ app.current_status|status_badge_class }}">
+                {{ app.get_current_status_display }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Subject Line -->
+          <div class="mt-2 fw-medium text-dark">
+            {{ app.subject }}
+          </div>
+
+          <!-- Bottom Line: Department Status + One-Click Quick Assign + Manage -->
+          <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-2 mt-3 pt-2 border-top">
+            <div class="small">
+              {% if app.assigned_department %}
+                <span class="text-muted">Assigned Department:</span>
+                <strong class="text-dark">{{ app.assigned_department.name }}</strong>
+              {% else %}
+                <span class="badge bg-warning text-dark">Needs Assignment</span>
+                {% if app.related_department %}
+                  <span class="text-muted ms-2">Student indicated: <strong>{{ app.related_department.name }}</strong></span>
+                {% elif app.service_category.suggested_department %}
+                  <span class="text-muted ms-2">Suggested: <strong>{{ app.service_category.suggested_department.name }}</strong></span>
+                {% endif %}
+              {% endif %}
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <form method="post" action="{% url 'portal:admin_application_manage' app.reference_number %}" class="d-flex flex-wrap flex-sm-nowrap align-items-center gap-2 m-0">
+                {% csrf_token %}
+                <input type="hidden" name="action_type" value="assign">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <select name="department" class="form-select form-select-sm ud-quick-dept-select" aria-label="Assign department for {{ app.reference_number }}" required>
+                  {% if not app.assigned_department_id and not app.related_department_id and not app.service_category.suggested_department_id %}
+                    <option value="" selected disabled>Choose department...</option>
+                  {% endif %}
+                  {% for dept in departments %}
+                    <option value="{{ dept.id }}"
+                      {% if app.assigned_department_id %}
+                        {% if dept.id == app.assigned_department_id %}selected{% endif %}
+                      {% elif app.related_department_id %}
+                        {% if dept.id == app.related_department_id %}selected{% endif %}
+                      {% elif app.service_category.suggested_department_id %}
+                        {% if dept.id == app.service_category.suggested_department_id %}selected{% endif %}
+                      {% endif %}>
+                      {{ dept.name }}
+                    </option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-sm {% if app.assigned_department %}btn-outline-primary{% else %}btn-primary-ud{% endif %} text-nowrap">
+                  <i data-lucide="send" style="width: 13px; height: 13px;"></i>
+                  <span>{% if app.assigned_department %}Reassign{% else %}Assign Dept{% endif %}</span>
+                </button>
+              </form>
+
+              <a href="{% url 'portal:admin_application_manage' app.reference_number %}" class="btn btn-sm btn-navy ud-arrow-shift text-nowrap">
+                <span>Manage</span>
+                <span class="ud-arrow">&rarr;</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="text-center py-5">
+      <p class="text-muted mb-3">No matching student applications or complaints found.</p>
+      {% if filters.q or filters.category or filters.department or filters.status or filters.date_from or filters.date_to %}
+        <a href="{% url 'portal:admin_dashboard' %}" class="btn btn-outline-secondary btn-sm">Clear Filters</a>
+      {% elif stats.total == 0 %}
+        <form method="post" action="{% url 'portal:admin_load_demo_cases' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-primary btn-sm">
+            Load 3 Sample Demo Cases for Preview
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+<!-- Department Workload Overview (Full Width Below Cases) -->
+<div class="ud-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+      <i data-lucide="bar-chart-3" class="text-primary" style="width: 18px; height: 18px;"></i>
+      <span>Department Workload Overview</span>
+    </h2>
+    <span class="small text-muted">{{ dept_stats|length }} active departments</span>
+  </div>
+  <div class="row g-3 small">
+    {% for dept in dept_stats %}
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="border rounded-3 p-3 h-100 bg-light bg-opacity-50">
+          <div class="d-flex justify-content-between align-items-start gap-2 fw-semibold mb-2">
+            <span>{{ dept.name }}</span>
+            <span class="badge bg-primary bg-opacity-10 text-primary text-nowrap">{{ dept.active_count }} active</span>
+          </div>
+          <div class="progress mb-2" style="height: 6px;">
+            <div class="progress-bar bg-primary" style="width: {% widthratio dept.active_count max_dept_active 100 %}%;"></div>
+          </div>
+          <div class="text-muted" style="font-size: 0.76rem;">{{ dept.completed_count }} completed</div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

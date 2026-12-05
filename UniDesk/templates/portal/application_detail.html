@@ -1,0 +1,262 @@
+{% extends 'base.html' %}
+{% load portal_tags %}
+{% block title %}{{ application.reference_number }} – Application Tracking – UniDesk{% endblock %}
+{% block content %}
+
+{% if just_submitted %}
+  <div class="ud-card p-4 mb-4 border-success" style="background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+      <div class="d-flex align-items-start gap-3">
+        <div class="ud-stat-icon bg-success bg-opacity-10 text-success flex-shrink-0">
+          <i data-lucide="check-circle-2" style="width: 24px; height: 24px;"></i>
+        </div>
+        <div>
+          <h2 class="h5 fw-bold text-success mb-1">Request Submitted Successfully!</h2>
+          <p class="small text-muted mb-0">
+            Save your unique tracking reference number below. You can track all internal departmental updates from your dashboard without visiting offices.
+          </p>
+        </div>
+      </div>
+      <div class="text-md-end">
+        <div class="small text-muted">Reference Number</div>
+        <span class="ref-pill fs-5">{{ application.reference_number }}</span>
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <span class="ref-pill">{{ application.reference_number }}</span>
+      <span class="badge-status {{ application.current_status|status_badge_class }}">
+        {{ application.get_current_status_display }}
+      </span>
+    </div>
+    <h1 class="h3 fw-bold mb-0">{{ application.subject }}</h1>
+    <div class="small text-muted mt-1">{{ application.service_category.name }} &middot; {{ application.service_category.get_category_type_display }}</div>
+  </div>
+  <div>
+    <a href="{% url 'portal:student_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+      <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+      <span>Back to Dashboard</span>
+    </a>
+  </div>
+</div>
+
+{% if application.current_status == 'ADDITIONAL_INFO_REQUIRED' %}
+  <div class="alert alert-warning border-0 shadow-sm mb-4">
+    <div class="fw-bold mb-1 d-flex align-items-center gap-2">
+      <i data-lucide="alert-circle" style="width: 18px; height: 18px;"></i>
+      <span>Additional Information Requested by Department</span>
+    </div>
+    <div class="small">
+      {% if application.latest_student_update %}
+        {{ application.latest_student_update.student_comment }}
+      {% else %}
+        Please provide the missing information or documents using the response form below.
+      {% endif %}
+    </div>
+  </div>
+{% elif application.current_status == 'REJECTED' %}
+  <div class="alert alert-danger border-0 shadow-sm mb-4">
+    <div class="fw-bold mb-1">Application Rejected</div>
+    <div class="small">
+      {% if application.latest_student_update %}{{ application.latest_student_update.student_comment }}{% endif %}
+    </div>
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <!-- Progress Timeline Column -->
+  <div class="col-lg-5">
+    <div class="ud-card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
+        <i data-lucide="git-commit-horizontal" class="text-primary" style="width: 20px; height: 20px;"></i>
+        <span>Progress Timeline</span>
+      </h2>
+
+      <ul class="ud-timeline">
+        {% for step in timeline_steps %}
+          <li class="ud-timeline-step is-{{ step.state }}">
+            <span class="ud-timeline-marker">
+              {% if step.state == 'done' %}
+                &#10003;
+              {% elif step.state == 'active' %}
+                &#9679;
+              {% else %}
+                &#9675;
+              {% endif %}
+            </span>
+            <div class="pt-1">
+              <div class="fw-semibold {% if step.state == 'upcoming' %}text-muted{% else %}text-dark{% endif %}">
+                {{ step.label }}
+              </div>
+              {% if step.state == 'active' %}
+                <div class="small text-primary fw-medium">Current Stage</div>
+              {% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+
+      <hr class="my-4">
+
+      <dl class="row small mb-0 gy-2">
+        <dt class="col-5 text-muted">Current Status</dt>
+        <dd class="col-7 fw-semibold">{{ application.get_current_status_display }}</dd>
+
+        <dt class="col-5 text-muted">Assigned Department</dt>
+        <dd class="col-7 fw-semibold">
+          {% if application.assigned_department %}
+            {{ application.assigned_department.name }}
+          {% else %}
+            <span class="text-muted fw-normal fst-italic">Pending Central Assignment</span>
+          {% endif %}
+        </dd>
+
+        <dt class="col-5 text-muted">Submission Date</dt>
+        <dd class="col-7">{{ application.submitted_at|date:"M d, Y, H:i" }}</dd>
+
+        <dt class="col-5 text-muted">Last Updated</dt>
+        <dd class="col-7">{{ application.updated_at|date:"M d, Y, H:i" }}</dd>
+      </dl>
+    </div>
+
+    <!-- Supporting Documents -->
+    <div class="ud-card p-4">
+      <h2 class="h6 fw-bold mb-3 d-flex align-items-center gap-2">
+        <i data-lucide="paperclip" class="text-primary" style="width: 18px; height: 18px;"></i>
+        <span>Attached Documents ({{ attachments|length }})</span>
+      </h2>
+      {% if attachments %}
+        <div class="list-group list-group-flush small">
+          {% for doc in attachments %}
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+              <div class="text-truncate">
+                <div class="fw-semibold text-truncate">{{ doc.original_filename }}</div>
+                <div class="text-muted" style="font-size: 0.76rem;">
+                  {{ doc.file_size_display }} &middot; {{ doc.uploaded_at|date:"M d, Y H:i" }}
+                  {% if doc.is_additional_submission %}<span class="badge bg-info text-dark ms-1">Follow-up</span>{% endif %}
+                </div>
+              </div>
+              <a href="{% url 'portal:download_attachment' application.reference_number doc.id %}" class="btn btn-sm btn-outline-primary flex-shrink-0">
+                <i data-lucide="download" style="width: 14px; height: 14px;"></i>
+                <span>Download</span>
+              </a>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small text-muted mb-0">No documents attached yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Details, Student Response & Public History -->
+  <div class="col-lg-7 d-flex flex-column gap-4">
+    <div class="ud-card p-4">
+      <h2 class="h5 fw-bold mb-3">Application Details</h2>
+      <div class="row g-3 small mb-3">
+        <div class="col-sm-6">
+          <div class="text-muted">Student Name</div>
+          <div class="fw-semibold">{{ application.student_name }}</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted">Registration Number</div>
+          <div class="fw-semibold">{{ application.registration_number }}</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted">Academic Department &amp; Program</div>
+          <div class="fw-semibold">
+            {% if application.student_department %}{{ application.student_department.name }} &middot; {% endif %}
+            {{ application.degree_program }} {% if application.semester %}({{ application.semester }}){% endif %}
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted">Contact</div>
+          <div class="fw-semibold">{{ application.contact_email }}{% if application.phone_number %} &middot; {{ application.phone_number }}{% endif %}</div>
+        </div>
+      </div>
+
+      {% if application.extra_details %}
+        <div class="bg-light rounded p-3 mb-3">
+          <div class="small fw-bold text-primary mb-2">Category-Specific Information</div>
+          <div class="row g-2 small">
+            {% for label, val in application.extra_details.items %}
+              <div class="col-sm-6">
+                <span class="text-muted">{{ label }}:</span>
+                <strong class="text-dark ms-1">{{ val }}</strong>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="small text-muted mb-1">Description</div>
+      <div class="p-3 bg-light rounded small" style="white-space: pre-line;">{{ application.description }}</div>
+    </div>
+
+    {% if can_respond %}
+      <div class="ud-card p-4 {% if application.current_status == 'ADDITIONAL_INFO_REQUIRED' %}border-warning{% endif %}">
+        <h2 class="h6 fw-bold mb-2 d-flex align-items-center gap-2">
+          <i data-lucide="upload-cloud" class="text-primary" style="width: 18px; height: 18px;"></i>
+          <span>Provide Additional Information / Upload Missing Documents</span>
+        </h2>
+        <p class="small text-muted mb-3">
+          Send follow-up details or attach requested PDF/JPG/PNG documents directly to the reviewing department.
+        </p>
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">{{ info_form.response_message.label }}</label>
+            {{ info_form.response_message }}
+            {% if info_form.response_message.errors %}<div class="text-danger small mt-1">{{ info_form.response_message.errors|join:', ' }}</div>{% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Upload Additional Files (PDF, JPG, JPEG, PNG)</label>
+            {{ info_form.attachments }}
+            {% if info_form.attachments.errors %}<div class="text-danger small mt-1">{{ info_form.attachments.errors|join:', ' }}</div>{% endif %}
+          </div>
+          <button type="submit" class="btn btn-navy btn-sm px-4">
+            <i data-lucide="send" style="width: 14px; height: 14px;"></i>
+            <span>Send Update &amp; Documents</span>
+          </button>
+        </form>
+      </div>
+    {% endif %}
+
+    <!-- Status History & Department Comments -->
+    <div class="ud-card p-4">
+      <h2 class="h5 fw-bold mb-3">Department Comments &amp; Status History</h2>
+      <div class="d-flex flex-column gap-3">
+        {% for entry in history_entries %}
+          <div class="public-comment-box p-3 small">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+              <div>
+                <span class="badge-status {{ entry.new_status|status_badge_class }}">
+                  {{ entry.get_new_status_display }}
+                </span>
+                {% if entry.department_at_time %}
+                  <span class="ms-2 fw-semibold text-dark">{{ entry.department_at_time.name }}</span>
+                {% endif %}
+              </div>
+              <span class="text-muted">{{ entry.created_at|date:"M d, Y H:i" }}</span>
+            </div>
+            {% if entry.student_comment %}
+              <div class="mt-2 text-dark">{{ entry.student_comment }}</div>
+            {% endif %}
+            {% if entry.updated_by %}
+              <div class="mt-1 text-muted" style="font-size: 0.76rem;">
+                Updated by {{ entry.updated_by.get_display_name }} ({{ entry.updated_by.get_role_display }})
+              </div>
+            {% endif %}
+          </div>
+        {% empty %}
+          <p class="small text-muted mb-0">No status updates recorded yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

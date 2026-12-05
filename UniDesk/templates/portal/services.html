@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}University Services – UniDesk{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">University Services &amp; Complaint Categories</h1>
+    <p class="text-muted small mb-0">Select any service or issue category to launch a tailored online application form.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'assistant:chat' %}" class="btn btn-outline-primary">
+      {% include 'partials/gemini_logo.html' with size=16 %}
+      <span>Ask Gemini</span>
+    </a>
+    {% if user.is_authenticated and user.is_student %}
+      <a href="{% url 'portal:submit_complaint' %}" class="btn btn-navy">
+        <i data-lucide="message-square-warning" style="width: 16px; height: 16px;"></i>
+        <span>Submit a Complaint</span>
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Search & Filter Bar -->
+<form method="get" class="ud-card p-3 mb-4">
+  <div class="row g-2 align-items-center">
+    <div class="col-md-6">
+      <div class="input-group">
+        <span class="input-group-text bg-white border-end-0 text-muted">
+          <i data-lucide="search" style="width: 16px; height: 16px;"></i>
+        </span>
+        <input type="text" name="q" value="{{ query }}" class="form-control border-start-0" placeholder="Search transcripts, fee vouchers, result corrections, complaints...">
+      </div>
+    </div>
+    <div class="col-md-4">
+      <select name="group" class="form-select">
+        <option value="">All Service Groups</option>
+        {% for val, label in group_choices %}
+          <option value="{{ val }}" {% if group_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-primary-ud flex-grow-1">
+        <i data-lucide="sliders-horizontal" style="width: 15px; height: 15px;"></i>
+        <span>Filter</span>
+      </button>
+      {% if query or group_filter %}
+        <a href="{% url 'portal:services' %}" class="btn btn-outline-secondary" title="Clear filters">
+          <i data-lucide="x" style="width: 15px; height: 15px;"></i>
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</form>
+
+{% if grouped_categories %}
+  {% for group in grouped_categories %}
+    <div class="mb-5">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <h2 class="h5 fw-bold mb-0 text-navy">{{ group.label }}</h2>
+        <span class="badge bg-primary bg-opacity-10 text-primary">{{ group.items|length }}</span>
+      </div>
+      <div class="row g-3 ud-stagger">
+        {% for cat in group.items %}
+          <div class="col-md-6 col-lg-4">
+            <div class="ud-card ud-card-hover p-4 h-100 d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="ud-stat-icon {% if cat.request_kind == 'COMPLAINT' %}bg-warning bg-opacity-10 text-warning{% else %}bg-primary bg-opacity-10 text-primary{% endif %}">
+                  <i data-lucide="{{ cat.icon_name|default:'file-text' }}" style="width: 20px; height: 20px;"></i>
+                </div>
+                <span class="badge {% if cat.request_kind == 'COMPLAINT' %}bg-warning bg-opacity-10 text-dark border border-warning{% else %}bg-primary bg-opacity-10 text-primary{% endif %} small">
+                  {{ cat.get_request_kind_display }}
+                </span>
+              </div>
+
+              <h3 class="h6 fw-bold mb-2">{{ cat.name }}</h3>
+              <p class="small text-muted flex-grow-1 mb-3">{{ cat.description }}</p>
+
+              {% if cat.suggested_department %}
+                <div class="small text-muted mb-2 d-flex align-items-center gap-1">
+                  <i data-lucide="building" style="width: 14px; height: 14px;"></i>
+                  <span>Typical Office: <strong class="text-dark">{{ cat.suggested_department.name }}</strong></span>
+                </div>
+              {% endif %}
+
+              {% if cat.required_documents_hint %}
+                <div class="small text-muted mb-3 bg-light rounded p-2">
+                  <i data-lucide="paperclip" style="width: 13px; height: 13px;" class="me-1"></i>
+                  {{ cat.required_documents_hint }}
+                </div>
+              {% endif %}
+
+              {% if cat.request_kind == 'COMPLAINT' %}
+                <a href="{% if user.is_authenticated %}{% url 'portal:submit_complaint' %}?service={{ cat.slug }}{% else %}{% url 'accounts:login' %}?next={% url 'portal:submit_complaint' %}?service={{ cat.slug }}{% endif %}" class="btn btn-outline-primary btn-sm w-100 ud-arrow-shift">
+                  <span>Report This Issue</span>
+                  <span class="ud-arrow">&rarr;</span>
+                </a>
+              {% else %}
+                <a href="{% if user.is_authenticated %}{% url 'portal:submit_application' %}?service={{ cat.slug }}{% else %}{% url 'accounts:login' %}?next={% url 'portal:submit_application' %}?service={{ cat.slug }}{% endif %}" class="btn btn-navy btn-sm w-100 ud-arrow-shift">
+                  <span>Apply Now</span>
+                  <span class="ud-arrow">&rarr;</span>
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="ud-card p-5 text-center">
+    <p class="text-muted mb-2">No service categories matched your search.</p>
+    <a href="{% url 'portal:services' %}" class="btn btn-outline-primary btn-sm">Reset Filters</a>
+  </div>
+{% endif %}
+{% endblock %}

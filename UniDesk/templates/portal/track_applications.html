@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% load portal_tags %}
+{% block title %}Track My Applications – UniDesk{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Application &amp; Complaint Tracking</h1>
+    <p class="text-muted small mb-0">
+      Enter your unique tracking number (e.g., <code>UNI-2026-0001</code>) to open the real-time progress timeline.
+      Records are strictly private to your authenticated account.
+    </p>
+  </div>
+  {% if user.is_student %}
+    <a href="{% url 'portal:submit_application' %}" class="btn btn-navy d-inline-flex align-items-center gap-2">
+      <i data-lucide="file-plus-2" style="width: 17px; height: 17px;"></i>
+      <span>Submit New Application</span>
+    </a>
+  {% endif %}
+</div>
+
+<form method="get" class="ud-card p-4 mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Reference Number or Subject</label>
+      <input type="text" name="ref" value="{{ query }}" class="form-control form-control-lg" placeholder="e.g., UNI-2026-0001">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Filter by Status</label>
+      <select name="status" class="form-select form-select-lg">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-primary-ud btn-lg flex-grow-1">
+        <i data-lucide="search" style="width: 17px; height: 17px;"></i>
+        <span>Track</span>
+      </button>
+      {% if query or status_filter %}
+        <a href="{% url 'portal:track_applications' %}" class="btn btn-outline-secondary btn-lg" title="Reset search">
+          <i data-lucide="x" style="width: 17px; height: 17px;"></i>
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</form>
+
+<div class="ud-card p-4">
+  {% if applications %}
+    <div class="ud-case-list">
+      {% for app in applications %}
+        <div class="ud-case-row">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span class="ref-pill">{{ app.reference_number }}</span>
+              {% if user.is_admin_user or user.is_staff_member %}
+                <span class="fw-bold text-dark">{{ app.student_name }}</span>
+                <span class="text-muted small text-nowrap">({{ app.registration_number }})</span>
+                <span class="text-muted d-none d-sm-inline">&middot;</span>
+              {% endif %}
+              <span class="badge bg-light text-dark border fw-medium">{{ app.service_category.name }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 ms-sm-auto">
+              <span class="small text-muted text-nowrap">Submitted {{ app.submitted_at|date:"M d, Y" }}</span>
+              <span class="badge-status {{ app.current_status|status_badge_class }}">
+                {{ app.get_current_status_display }}
+              </span>
+            </div>
+          </div>
+
+          <div class="mt-2 fw-medium text-dark">{{ app.subject }}</div>
+
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 pt-2 border-top small">
+            <div class="d-flex flex-wrap align-items-center gap-3">
+              <span>
+                <span class="text-muted">Department:</span>
+                {% if app.assigned_department %}
+                  <strong class="text-dark">{{ app.assigned_department.name }}</strong>
+                {% else %}
+                  <span class="text-muted fst-italic">Pending Assignment</span>
+                {% endif %}
+              </span>
+              <span class="text-muted">Updated {{ app.updated_at|date:"M d, Y H:i" }}</span>
+            </div>
+            <a href="{% url 'portal:application_detail' app.reference_number %}" class="btn btn-sm btn-outline-primary ud-arrow-shift text-nowrap">
+              <span>Open Timeline</span>
+              <span class="ud-arrow">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="text-center py-5">
+      <p class="text-muted mb-2">No matching applications found for your account.</p>
+      <a href="{% url 'portal:track_applications' %}" class="btn btn-sm btn-outline-secondary">Reset Search</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+db.sqlite3
+db.sqlite3-journal
+
+# Environment & Secrets
+.env
+.env.local
+
+# Private uploaded student documents & static collection
+private_uploads/
+staticfiles/
+media/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+*.log

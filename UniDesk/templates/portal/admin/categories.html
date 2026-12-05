@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% block title %}Manage Service Categories – Admin – UniDesk{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Service &amp; Complaint Categories</h1>
+    <p class="text-muted small mb-0">Add, update, or toggle available university services and dynamic form templates.</p>
+  </div>
+  <a href="{% url 'portal:admin_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+    <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+    <span>Admin Dashboard</span>
+  </a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="ud-card p-4">
+      <h2 class="h5 fw-bold mb-3">{% if editing %}Edit Category{% else %}Add Service Category{% endif %}</h2>
+      <form method="post">
+        {% csrf_token %}
+        {% if form.errors %}<div class="alert alert-danger" role="alert">{{ form.errors }}</div>{% endif %}
+        {% if editing %}<input type="hidden" name="instance_id" value="{{ editing.id }}">{% endif %}
+        <div class="mb-2">
+          <label for="{{ form.name.id_for_label }}" class="form-label small fw-semibold">Service Name *</label>
+          {{ form.name }}
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-7">
+            <label for="{{ form.category_type.id_for_label }}" class="form-label small fw-semibold">Group</label>
+            {{ form.category_type }}
+          </div>
+          <div class="col-5">
+            <label for="{{ form.request_kind.id_for_label }}" class="form-label small fw-semibold">Type</label>
+            {{ form.request_kind }}
+          </div>
+        </div>
+        <div class="mb-2">
+          <label for="{{ form.suggested_department.id_for_label }}" class="form-label small fw-semibold">Suggested Department</label>
+          {{ form.suggested_department }}
+        </div>
+        <div class="mb-2">
+          <label for="{{ form.form_template_key.id_for_label }}" class="form-label small fw-semibold">Dynamic Form Template</label>
+          {{ form.form_template_key }}
+        </div>
+        <div class="mb-2">
+          <label for="{{ form.required_documents_hint.id_for_label }}" class="form-label small fw-semibold">Helpful Documents Hint</label>
+          {{ form.required_documents_hint }}
+        </div>
+        <div class="mb-2">
+          <label for="{{ form.description.id_for_label }}" class="form-label small fw-semibold">Description *</label>
+          {{ form.description }}
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label for="{{ form.icon_name.id_for_label }}" class="form-label small fw-semibold">Lucide Icon</label>
+            {{ form.icon_name }}
+          </div>
+          <div class="col-6">
+            <label for="{{ form.display_order.id_for_label }}" class="form-label small fw-semibold">Order</label>
+            {{ form.display_order }}
+          </div>
+        </div>
+        <div class="form-check mb-3">
+          {{ form.is_active }}
+          <label for="{{ form.is_active.id_for_label }}" class="form-check-label small fw-semibold">Active in Catalog</label>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-navy flex-grow-1">Save Category</button>
+          {% if editing %}<a href="{% url 'portal:admin_categories' %}" class="btn btn-outline-secondary">Cancel</a>{% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="ud-card p-4">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Name</th>
+              <th>Group</th>
+              <th>Kind</th>
+              <th>Typical Dept</th>
+              <th>Apps</th>
+              <th>Status</th>
+              <th class="text-end">Edit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cat in categories %}
+              <tr>
+                <td class="fw-semibold">{{ cat.name }}</td>
+                <td>{{ cat.get_category_type_display }}</td>
+                <td>{{ cat.get_request_kind_display }}</td>
+                <td>{{ cat.suggested_department.name|default:"-" }}</td>
+                <td>{{ cat.application_count }}</td>
+                <td>
+                  {% if cat.is_active %}<span class="badge bg-success bg-opacity-10 text-success">Active</span>
+                  {% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}
+                </td>
+                <td class="text-end"><a href="?edit={{ cat.id }}" class="btn btn-sm btn-outline-primary">Edit</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

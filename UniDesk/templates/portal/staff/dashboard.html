@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% load portal_tags %}
+{% block title %}Department Staff Workspace – UniDesk{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Department Staff Workspace</h1>
+    <p class="text-muted small mb-0">
+      Authorized for:
+      {% for dept in authorized_departments %}
+        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 me-1">{{ dept.name }}</span>
+      {% empty %}
+        <span class="text-danger">No department assigned yet. Contact an administrator.</span>
+      {% endfor %}
+      {% if user.can_approve_requests %}
+        <span class="badge bg-success ms-1">Authorized Approver</span>
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+<!-- Metrics -->
+<div class="row g-3 mb-4 ud-stagger">
+  <div class="col-6 col-lg-2">
+    <div class="ud-stat-card">
+      <div class="small text-muted fw-semibold">Assigned</div>
+      <div class="h3 fw-bold mb-0 mt-1">{{ stats.total }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="ud-stat-card">
+      <div class="small text-muted fw-semibold">Pending / New</div>
+      <div class="h3 fw-bold mb-0 mt-1 text-info">{{ stats.pending }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="ud-stat-card">
+      <div class="small text-muted fw-semibold">Under Review</div>
+      <div class="h3 fw-bold mb-0 mt-1 text-primary">{{ stats.under_review }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="ud-stat-card">
+      <div class="small text-muted fw-semibold">For Approval</div>
+      <div class="h3 fw-bold mb-0 mt-1" style="color: #4338ca;">{{ stats.awaiting_approval }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="ud-stat-card">
+      <div class="small text-muted fw-semibold">Processing / Ready</div>
+      <div class="h3 fw-bold mb-0 mt-1 text-success">{{ stats.processing_ready }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="ud-stat-card">
+      <div class="small text-muted fw-semibold">Completed</div>
+      <div class="h3 fw-bold mb-0 mt-1">{{ stats.completed }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Stage Filter Tabs & Search -->
+<div class="ud-card p-3 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <ul class="nav nav-pills small">
+      <li class="nav-item">
+        <a class="nav-link {% if stage == 'all' %}active{% endif %}" href="?stage=all">All Assigned ({{ stats.total }})</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if stage == 'pending' %}active{% endif %}" href="?stage=pending">Pending ({{ stats.pending }})</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if stage == 'review' %}active{% endif %}" href="?stage=review">Under Review ({{ stats.under_review }})</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if stage == 'approval' %}active{% endif %}" href="?stage=approval">Awaiting Approval ({{ stats.awaiting_approval }})</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if stage == 'processing' %}active{% endif %}" href="?stage=processing">Processing / Ready ({{ stats.processing_ready }})</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if stage == 'completed' %}active{% endif %}" href="?stage=completed">Completed ({{ stats.completed }})</a>
+      </li>
+    </ul>
+  </div>
+
+  <form method="get" class="row g-2 align-items-center">
+    <input type="hidden" name="stage" value="{{ stage }}">
+    <div class="col-md-5">
+      <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Search reference, student name, registration no...">
+    </div>
+    <div class="col-md-3">
+      <select name="category" class="form-select form-select-sm">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat.id }}" {% if category_filter == cat.id|stringformat:'s' %}selected{% endif %}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="department" class="form-select form-select-sm">
+        <option value="">All My Depts</option>
+        {% for dept in authorized_departments %}
+          <option value="{{ dept.id }}" {% if dept_filter == dept.id|stringformat:'s' %}selected{% endif %}>{{ dept.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-sm btn-primary-ud flex-grow-1">
+        <i data-lucide="sliders-horizontal" style="width: 14px; height: 14px;"></i>
+        <span>Filter</span>
+      </button>
+      {% if query or category_filter or dept_filter %}
+        <a href="?stage={{ stage }}" class="btn btn-sm btn-outline-secondary" title="Clear filters">
+          <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+        </a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Assigned Cases List -->
+<div class="ud-card p-4">
+  {% if applications %}
+    <div class="ud-case-list">
+      {% for app in applications %}
+        <div class="ud-case-row">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span class="ref-pill">{{ app.reference_number }}</span>
+              <span class="fw-bold text-dark">{{ app.student_name }}</span>
+              <span class="text-muted small text-nowrap">({{ app.registration_number }})</span>
+              <span class="text-muted d-none d-sm-inline">&middot;</span>
+              <span class="badge bg-light text-dark border fw-medium">{{ app.service_category.name }}</span>
+              {% if app.is_complaint %}
+                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Complaint</span>
+              {% endif %}
+            </div>
+            <div class="d-flex align-items-center gap-2 ms-sm-auto">
+              <span class="small text-muted text-nowrap">Updated {{ app.updated_at|date:"M d, Y H:i" }}</span>
+              <span class="badge-status {{ app.current_status|status_badge_class }}">
+                {{ app.get_current_status_display }}
+              </span>
+            </div>
+          </div>
+
+          <div class="mt-2 fw-medium text-dark">{{ app.subject }}</div>
+
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 pt-2 border-top small">
+            <div>
+              <span class="text-muted">Assigned Department:</span>
+              <strong class="text-dark">{{ app.assigned_department.name }}</strong>
+            </div>
+            <a href="{% url 'portal:staff_application_process' app.reference_number %}" class="btn btn-sm btn-navy ud-arrow-shift text-nowrap">
+              <span>Open Case</span>
+              <span class="ud-arrow">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="text-center py-5 text-muted">
+      No applications assigned to your department match the selected filter.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,320 @@
+{% extends 'base.html' %}
+{% load portal_tags %}
+{% block title %}Process {{ application.reference_number }} – Staff Workspace – UniDesk{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <span class="ref-pill">{{ application.reference_number }}</span>
+      <span class="badge-status {{ application.current_status|status_badge_class }}">
+        {{ application.get_current_status_display }}
+      </span>
+      {% if application.is_complaint %}
+        <span class="badge bg-warning text-dark">Complaint</span>
+      {% endif %}
+    </div>
+    <h1 class="h3 fw-bold mb-0">{{ application.subject }}</h1>
+    <div class="small text-muted">
+      {{ application.service_category.name }} &middot;
+      Currently assigned to <strong>{{ application.assigned_department.name|default:"Unassigned" }}</strong>
+      {% if application.originating_department %}
+        &middot; Originating Office: <strong>{{ application.originating_department.name }}</strong>
+      {% endif %}
+    </div>
+  </div>
+  <div>
+    <a href="{% url 'portal:staff_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+      <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+      <span>Back to Department Workspace</span>
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left Column: Student Info, Documents, History (Public + Internal) -->
+  <div class="col-lg-7 d-flex flex-column gap-4">
+    <div class="ud-card p-4">
+      <h2 class="h5 fw-bold mb-3">Student &amp; Application Information</h2>
+      <div class="row g-3 small mb-3">
+        <div class="col-sm-6">
+          <div class="text-muted">Student Name</div>
+          <div class="fw-semibold">{{ application.student_name }}</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted">Registration Number</div>
+          <div class="fw-semibold">{{ application.registration_number }}</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted">Academic Department / Program</div>
+          <div class="fw-semibold">
+            {% if application.student_department %}{{ application.student_department.name }} &middot; {% endif %}
+            {{ application.degree_program }} {{ application.semester }}
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted">Contact</div>
+          <div class="fw-semibold">{{ application.contact_email }}{% if application.phone_number %} &middot; {{ application.phone_number }}{% endif %}</div>
+        </div>
+      </div>
+
+      {% if application.extra_details %}
+        <div class="bg-light rounded p-3 mb-3">
+          <div class="small fw-bold text-primary mb-2">Submitted Form Fields</div>
+          <div class="row g-2 small">
+            {% for label, val in application.extra_details.items %}
+              <div class="col-sm-6">
+                <span class="text-muted">{{ label }}:</span>
+                <strong class="ms-1">{{ val }}</strong>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="small text-muted mb-1">Description</div>
+      <div class="p-3 bg-light rounded small" style="white-space: pre-line;">{{ application.description }}</div>
+    </div>
+
+    <!-- Attachments -->
+    <div class="ud-card p-4">
+      <h2 class="h6 fw-bold mb-3 d-flex align-items-center gap-2">
+        <i data-lucide="file-down" class="text-primary" style="width: 18px; height: 18px;"></i>
+        <span>Submitted Documents ({{ attachments|length }})</span>
+      </h2>
+      {% if attachments %}
+        <div class="list-group list-group-flush small">
+          {% for doc in attachments %}
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+              <div class="text-truncate">
+                <div class="fw-semibold text-truncate">{{ doc.original_filename }}</div>
+                <div class="text-muted" style="font-size: 0.76rem;">
+                  {{ doc.file_size_display }} &middot; Uploaded {{ doc.uploaded_at|date:"M d, Y H:i" }}
+                  {% if doc.is_additional_submission %}<span class="badge bg-info text-dark ms-1">Additional Submission</span>{% endif %}
+                </div>
+              </div>
+              <a href="{% url 'portal:download_attachment' application.reference_number doc.id %}" class="btn btn-sm btn-outline-primary flex-shrink-0">
+                <i data-lucide="download" style="width: 14px; height: 14px;"></i>
+                <span>Download</span>
+              </a>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small text-muted mb-0">No documents attached.</p>
+      {% endif %}
+    </div>
+
+    <!-- Full Audit History: Clearly separating Public Comments vs Private Internal Notes -->
+    <div class="ud-card p-4">
+      <h2 class="h5 fw-bold mb-3">Processing History &amp; Notes</h2>
+      <div class="d-flex flex-column gap-3">
+        {% for entry in history_entries %}
+          <div class="border rounded-3 p-3 small bg-white">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <div>
+                <span class="badge-status {{ entry.new_status|status_badge_class }}">{{ entry.get_new_status_display }}</span>
+                {% if entry.department_at_time %}
+                  <span class="ms-2 fw-semibold">{{ entry.department_at_time.name }}</span>
+                {% endif %}
+              </div>
+              <span class="text-muted">{{ entry.created_at|date:"M d, Y H:i" }}</span>
+            </div>
+
+            {% if entry.student_comment %}
+              <div class="public-comment-box p-2 mb-2">
+                <div class="fw-semibold text-primary mb-1" style="font-size: 0.74rem;">
+                  <i data-lucide="globe" style="width: 12px; height: 12px;" class="me-1"></i>
+                  PUBLIC UPDATE (VISIBLE TO STUDENT)
+                </div>
+                <div>{{ entry.student_comment }}</div>
+              </div>
+            {% endif %}
+
+            {% if entry.internal_note %}
+              <div class="internal-note-box p-2 mb-2">
+                <div class="fw-semibold text-warning-emphasis mb-1" style="font-size: 0.74rem;">
+                  <i data-lucide="lock" style="width: 12px; height: 12px;" class="me-1"></i>
+                  PRIVATE INTERNAL NOTE (STAFF &amp; ADMIN ONLY)
+                </div>
+                <div>{{ entry.internal_note }}</div>
+              </div>
+            {% endif %}
+
+            {% if entry.updated_by %}
+              <div class="text-muted" style="font-size: 0.75rem;">
+                Actor: {{ entry.updated_by.get_display_name }} ({{ entry.updated_by.get_role_display }})
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Staff Processing Actions -->
+  <div class="col-lg-5 d-flex flex-column gap-4">
+    <!-- Status & Approval Form -->
+    <div class="ud-card p-4">
+      <h2 class="h5 fw-bold mb-3">Update Status &amp; Record Review</h2>
+
+      {% if not can_decide_approval and application.current_status == 'FORWARDED_FOR_APPROVAL' %}
+        <div class="alert alert-info small py-2 mb-3">
+          <strong>Approval Guard Active:</strong> Requests forwarded for approval can only be approved/rejected by an authorized reviewer who did not forward the request, or by an Administrator.
+        </div>
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action_type" value="status_update">
+
+        {% if status_form.errors %}<div class="alert alert-danger" role="alert">{{ status_form.errors }}</div>{% endif %}
+
+        <div class="mb-3">
+          <label for="{{ status_form.new_status.id_for_label }}" class="form-label small fw-semibold">{{ status_form.new_status.label }}</label>
+          {{ status_form.new_status }}
+        </div>
+
+        <div class="mb-3">
+          <label for="{{ status_form.target_department.id_for_label }}" class="form-label small fw-semibold">{{ status_form.target_department.label }}</label>
+          {{ status_form.target_department }}
+          <div class="form-text">
+            Required when forwarding for approval; optional when returning an approved case to the originating department ({{ application.originating_department.name|default:"none" }}).
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-primary">
+            <i data-lucide="globe" style="width: 14px; height: 14px;" class="me-1"></i>
+            {{ status_form.student_comment.label }}
+          </label>
+          {{ status_form.student_comment }}
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-warning-emphasis">
+            <i data-lucide="lock" style="width: 14px; height: 14px;" class="me-1"></i>
+            {{ status_form.internal_note.label }}
+          </label>
+          {{ status_form.internal_note }}
+        </div>
+
+        <div class="d-grid gap-2">
+          <button type="submit" class="btn btn-navy fw-semibold">Save Status &amp; Notes</button>
+        </div>
+      </form>
+
+      <!-- One-click Quick Workflow Helpers -->
+      <div class="border-top mt-3 pt-3">
+        <div class="small fw-semibold text-muted mb-2">Quick Stage Actions</div>
+        <div class="row g-2">
+          <div class="col-sm-6">
+            <button type="button" class="btn btn-sm btn-outline-primary w-100 quick-preset" data-status="{% if application.is_complaint %}INVESTIGATION_IN_PROGRESS{% else %}UNDER_REVIEW{% endif %}" data-comment="Your request is currently under review by our department.">
+              <i data-lucide="play-circle" style="width: 14px; height: 14px;"></i>
+              <span>Start Review</span>
+            </button>
+          </div>
+          <div class="col-sm-6">
+            <button type="button" class="btn btn-sm btn-ud-amber w-100 quick-preset" data-status="ADDITIONAL_INFO_REQUIRED" data-comment="Please upload the missing supporting document(s) via your tracking page.">
+              <i data-lucide="file-plus" style="width: 14px; height: 14px;"></i>
+              <span>Request Missing Docs</span>
+            </button>
+          </div>
+          <div class="col-sm-6">
+            <button type="button" class="btn btn-sm btn-outline-secondary w-100 quick-preset" data-status="FORWARDED_FOR_APPROVAL" data-comment="Departmental verification completed; forwarded internally for official approval.">
+              <i data-lucide="forward" style="width: 14px; height: 14px;"></i>
+              <span>Forward for Approval</span>
+            </button>
+          </div>
+          {% if can_decide_approval %}
+            <div class="col-sm-6">
+              <button type="button" class="btn btn-sm btn-outline-success w-100 quick-preset" data-status="APPROVED" data-comment="Approved after verification." {% if application.originating_department_id and application.originating_department_id != application.assigned_department_id %}data-return-dept="{{ application.originating_department_id }}"{% endif %}>
+                <i data-lucide="check-circle-2" style="width: 14px; height: 14px;"></i>
+                <span>Approve{% if application.originating_department_id and application.originating_department_id != application.assigned_department_id %} &amp; Return{% endif %}</span>
+              </button>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Transfer Department -->
+    <div class="ud-card p-4">
+      <h2 class="h6 fw-bold mb-3">Transfer to Another Department</h2>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action_type" value="transfer_department">
+        {% if transfer_form.errors %}<div class="alert alert-danger" role="alert">{{ transfer_form.errors }}</div>{% endif %}
+        <div class="mb-2">
+          <label for="{{ transfer_form.department.id_for_label }}" class="form-label small fw-semibold">Target Department</label>
+          {{ transfer_form.department }}
+        </div>
+        <div class="mb-2">
+          <label for="{{ transfer_form.student_comment.id_for_label }}" class="form-label small fw-semibold">Student-Visible Note (Optional)</label>
+          {{ transfer_form.student_comment }}
+        </div>
+        <div class="mb-3">
+          <label for="{{ transfer_form.assignment_note.id_for_label }}" class="form-label small fw-semibold">Internal Handover Note</label>
+          {{ transfer_form.assignment_note }}
+        </div>
+        <button type="submit" class="btn btn-outline-primary btn-sm w-100 fw-semibold">Transfer Case</button>
+      </form>
+    </div>
+
+    <!-- Mark Stage Completed & Assignment Trail -->
+    <div class="ud-card p-4">
+      <h2 class="h6 fw-bold mb-2">Department Stage Sign-Off</h2>
+      <form method="post" class="mb-3">
+        {% csrf_token %}
+        <input type="hidden" name="action_type" value="complete_stage">
+        <input type="text" name="stage_note" class="form-control form-control-sm mb-2" placeholder="Internal completion note (optional)">
+        <button type="submit" class="btn btn-outline-success btn-sm w-100 fw-semibold">
+          Mark My Department Stage Completed
+        </button>
+      </form>
+
+      <div class="small fw-bold text-muted mb-2">Department Assignment Trail</div>
+      <div class="d-flex flex-column gap-2 small">
+        {% for assign in assignments %}
+          <div class="p-2 bg-light rounded">
+            <div class="fw-semibold">{{ assign.department.name }}</div>
+            <div class="text-muted" style="font-size: 0.76rem;">
+              Assigned {{ assign.assigned_at|date:"M d, H:i" }}
+              {% if assign.completed_at %}&middot; Stage completed {{ assign.completed_at|date:"M d, H:i" }}{% else %}&middot; Active{% endif %}
+            </div>
+          </div>
+        {% empty %}
+          <div class="text-muted small">No department assignment entries yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.querySelectorAll('.quick-preset').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const statusSel = document.getElementById('id_staff_new_status');
+      const statusForm = statusSel ? statusSel.closest('form') : null;
+      const deptSel = document.getElementById('id_target_department');
+      const commentBox = statusForm ? statusForm.querySelector('[name="student_comment"]') : null;
+      if (statusSel && btn.dataset.status) {
+        statusSel.value = btn.dataset.status;
+      }
+      if (commentBox && btn.dataset.comment && (!commentBox.value.trim() || commentBox.value === commentBox.dataset.preset)) {
+        commentBox.value = btn.dataset.comment;
+        commentBox.dataset.preset = btn.dataset.comment;
+      }
+      if (deptSel && deptSel.dataset.preset && deptSel.value === deptSel.dataset.preset) deptSel.value = '';
+      if (deptSel && btn.dataset.returnDept) {
+        deptSel.value = btn.dataset.returnDept;
+        deptSel.dataset.preset = btn.dataset.returnDept;
+      }
+      if (statusSel) {
+        statusSel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  });
+</script>
+{% endblock %}

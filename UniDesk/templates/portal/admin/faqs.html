@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}Manage University FAQs &amp; AI Knowledge – Admin – UniDesk{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">University FAQs &amp; Gemini Knowledge Base</h1>
+    <p class="text-muted small mb-0">Entries here are injected automatically into Gemini context so responses stay accurate.</p>
+  </div>
+  <a href="{% url 'portal:admin_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+    <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+    <span>Admin Dashboard</span>
+  </a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="ud-card p-4">
+      <h2 class="h5 fw-bold mb-3">{% if editing %}Edit FAQ Entry{% else %}Add University FAQ / Procedure{% endif %}</h2>
+      <form method="post">
+        {% csrf_token %}
+        {% if form.errors %}<div class="alert alert-danger" role="alert">{{ form.errors }}</div>{% endif %}
+        {% if editing %}<input type="hidden" name="instance_id" value="{{ editing.id }}">{% endif %}
+        <div class="mb-3">
+          <label for="{{ form.question.id_for_label }}" class="form-label small fw-semibold">Question *</label>
+          {{ form.question }}
+        </div>
+        <div class="mb-3">
+          <label for="{{ form.answer.id_for_label }}" class="form-label small fw-semibold">Answer / Procedure Guidance *</label>
+          {{ form.answer }}
+        </div>
+        <div class="mb-3">
+          <label for="{{ form.related_department.id_for_label }}" class="form-label small fw-semibold">Related Department</label>
+          {{ form.related_department }}
+        </div>
+        <div class="form-check mb-2">
+          {{ form.is_demo_data }}
+          <label for="{{ form.is_demo_data.id_for_label }}" class="form-check-label small fw-semibold">Mark as Demo / Sample Information</label>
+        </div>
+        <div class="form-check mb-3">
+          {{ form.is_active }}
+          <label for="{{ form.is_active.id_for_label }}" class="form-check-label small fw-semibold">Active</label>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-navy flex-grow-1">Save FAQ</button>
+          {% if editing %}<a href="{% url 'portal:admin_faqs' %}" class="btn btn-outline-secondary">Cancel</a>{% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="ud-card p-4">
+      <div class="d-flex flex-column gap-3">
+        {% for faq in faqs %}
+          <div class="border rounded-3 p-3 small">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+              <div class="fw-bold text-dark">{{ faq.question }}</div>
+              <div class="d-flex gap-1 flex-shrink-0">
+                {% if faq.is_demo_data %}<span class="badge bg-info text-dark">Demo/Sample</span>{% endif %}
+                {% if not faq.is_active %}<span class="badge bg-secondary">Inactive</span>{% endif %}
+              </div>
+            </div>
+            <p class="text-muted mb-2">{{ faq.answer }}</p>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="text-muted" style="font-size: 0.76rem;">
+                Dept: {{ faq.related_department.name|default:"General" }} &middot; Updated {{ faq.updated_at|date:"M d, Y" }}
+              </span>
+              <div class="d-flex align-items-center gap-2">
+                <a href="?edit={{ faq.id }}" class="btn btn-sm btn-outline-primary">
+                  <i data-lucide="pencil" style="width: 13px; height: 13px;"></i>
+                  <span>Edit</span>
+                </a>
+                <form method="post" action="{% url 'portal:admin_faq_delete' faq.id %}" class="m-0" onsubmit="return confirm('Delete this FAQ?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger">
+                    <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
+                    <span>Delete</span>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

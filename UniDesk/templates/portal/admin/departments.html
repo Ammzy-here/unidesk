@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Manage Departments – Admin – UniDesk{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">University Departments &amp; Offices</h1>
+    <p class="text-muted small mb-0">Configure academic departments and administrative offices for internal routing.</p>
+  </div>
+  <a href="{% url 'portal:admin_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+    <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+    <span>Admin Dashboard</span>
+  </a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="ud-card p-4">
+      <h2 class="h5 fw-bold mb-3">{% if editing %}Edit Department{% else %}Add Department{% endif %}</h2>
+      <form method="post">
+        {% csrf_token %}
+        {% if form.errors %}<div class="alert alert-danger" role="alert">{{ form.errors }}</div>{% endif %}
+        {% if editing %}<input type="hidden" name="instance_id" value="{{ editing.id }}">{% endif %}
+        <div class="mb-3">
+          <label for="{{ form.name.id_for_label }}" class="form-label small fw-semibold">Name *</label>
+          {{ form.name }}
+        </div>
+        <div class="mb-3">
+          <label for="{{ form.code.id_for_label }}" class="form-label small fw-semibold">Code *</label>
+          {{ form.code }}
+        </div>
+        <div class="mb-3">
+          <label for="{{ form.department_type.id_for_label }}" class="form-label small fw-semibold">Type</label>
+          {{ form.department_type }}
+        </div>
+        <div class="mb-3">
+          <label for="{{ form.contact_email.id_for_label }}" class="form-label small fw-semibold">Contact Email</label>
+          {{ form.contact_email }}
+        </div>
+        <div class="mb-3">
+          <label for="{{ form.description.id_for_label }}" class="form-label small fw-semibold">Description</label>
+          {{ form.description }}
+        </div>
+        <div class="form-check mb-3">
+          {{ form.is_active }}
+          <label for="{{ form.is_active.id_for_label }}" class="form-check-label small fw-semibold">Active</label>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-navy flex-grow-1">Save Department</button>
+          {% if editing %}<a href="{% url 'portal:admin_departments' %}" class="btn btn-outline-secondary">Cancel</a>{% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="ud-card p-4">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Code</th>
+              <th>Department</th>
+              <th>Type</th>
+              <th>Staff</th>
+              <th>Cases</th>
+              <th>Status</th>
+              <th class="text-end">Edit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for dept in departments %}
+              <tr>
+                <td><span class="ref-pill">{{ dept.code }}</span></td>
+                <td>
+                  <div class="fw-semibold">{{ dept.name }}</div>
+                  <div class="text-muted">{{ dept.contact_email }}</div>
+                </td>
+                <td>{{ dept.get_department_type_display }}</td>
+                <td>{{ dept.staff_count }}</td>
+                <td>{{ dept.assigned_count }}</td>
+                <td>
+                  {% if dept.is_active %}
+                    <span class="badge bg-success bg-opacity-10 text-success">Active</span>
+                  {% else %}
+                    <span class="badge bg-secondary">Inactive</span>
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  <a href="?edit={{ dept.id }}" class="btn btn-sm btn-outline-primary">Edit</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

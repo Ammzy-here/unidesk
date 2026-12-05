@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Submit a Complaint – UniDesk{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Submit a University Complaint</h1>
+        <p class="text-muted small mb-0">Report academic, financial, facility, or portal issues with supporting evidence and transparent tracking.</p>
+      </div>
+      <a href="{% url 'assistant:chat' %}" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+        {% include 'partials/gemini_logo.html' with size=14 %}
+        <span>Need help drafting with Gemini?</span>
+      </a>
+    </div>
+
+    <div class="ud-card p-4 p-md-5">
+      {% include 'portal/partials/_dynamic_request_form.html' %}
+    </div>
+  </div>
+</div>
+{% endblock %}

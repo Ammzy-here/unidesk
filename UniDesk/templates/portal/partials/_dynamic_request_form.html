@@ -1,0 +1,208 @@
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger small">
+      {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- Step 1: Category Selection -->
+  <div class="mb-4">
+    <h2 class="h6 fw-bold text-primary text-uppercase mb-3">1. Select Category &amp; Request Type</h2>
+    <div class="row g-3">
+      <div class="col-md-7">
+        <label for="{{ form.service_category.id_for_label }}" class="form-label fw-semibold small">{{ form.service_category.label }} *</label>
+        {{ form.service_category }}
+        {% if form.service_category.errors %}<div class="text-danger small mt-1">{{ form.service_category.errors|join:', ' }}</div>{% endif %}
+      </div>
+      <div class="col-md-5">
+        <label for="{{ form.related_department.id_for_label }}" class="form-label fw-semibold small">{{ form.related_department.label }}</label>
+        {{ form.related_department }}
+        {% if form.related_department.errors %}<div class="text-danger small mt-1">{{ form.related_department.errors|join:', ' }}</div>{% endif %}
+      </div>
+    </div>
+
+    <div id="category-guidance-box" class="alert alert-info border-0 mt-3 mb-0 small d-none">
+      <div class="fw-semibold mb-1" id="guidance-title"></div>
+      <div id="guidance-dept" class="text-muted"></div>
+      <div id="guidance-docs" class="mt-1"></div>
+    </div>
+  </div>
+
+  <!-- Step 2: Student Info -->
+  <div class="mb-4 pt-3 border-top">
+    <h2 class="h6 fw-bold text-primary text-uppercase mb-3">2. Student Information</h2>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label for="{{ form.student_name.id_for_label }}" class="form-label fw-semibold small">Student Name *</label>
+        {{ form.student_name }}
+        {% if form.student_name.errors %}<div class="text-danger small mt-1">{{ form.student_name.errors|join:', ' }}</div>{% endif %}
+      </div>
+      <div class="col-md-4">
+        <label for="{{ form.registration_number.id_for_label }}" class="form-label fw-semibold small">Registration Number *</label>
+        {{ form.registration_number }}
+        {% if form.registration_number.errors %}<div class="text-danger small mt-1">{{ form.registration_number.errors|join:', ' }}</div>{% endif %}
+      </div>
+      <div class="col-md-4">
+        <label for="{{ form.student_department.id_for_label }}" class="form-label fw-semibold small">Academic Department</label>
+        {{ form.student_department }}
+        {{ form.student_department.errors }}
+      </div>
+      <div class="col-md-4">
+        <label for="{{ form.degree_program.id_for_label }}" class="form-label fw-semibold small">Degree Program *</label>
+        {{ form.degree_program }}
+        {% if form.degree_program.errors %}<div class="text-danger small mt-1">{{ form.degree_program.errors|join:', ' }}</div>{% endif %}
+      </div>
+      <div class="col-md-2">
+        <label for="{{ form.semester.id_for_label }}" class="form-label fw-semibold small">Semester</label>
+        {{ form.semester }}
+        {{ form.semester.errors }}
+      </div>
+      <div class="col-md-3">
+        <label for="{{ form.contact_email.id_for_label }}" class="form-label fw-semibold small">Email *</label>
+        {{ form.contact_email }}
+        {% if form.contact_email.errors %}<div class="text-danger small mt-1">{{ form.contact_email.errors|join:', ' }}</div>{% endif %}
+      </div>
+      <div class="col-md-3">
+        <label for="{{ form.phone_number.id_for_label }}" class="form-label fw-semibold small">Phone Number</label>
+        {{ form.phone_number }}
+        {{ form.phone_number.errors }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3: Dynamic Category-Specific Fields -->
+  <div class="mb-4 pt-3 border-top" id="dynamic-fields-wrapper">
+    <h2 class="h6 fw-bold text-primary text-uppercase mb-3">3. Service-Specific Details</h2>
+    <div class="row g-3" id="dynamic-fields-container">
+      <div class="col-12 text-muted small">Select a service category above to see tailored fields.</div>
+    </div>
+  </div>
+
+  <!-- Step 4: Subject, Description & Supporting Documents -->
+  <div class="mb-4 pt-3 border-top">
+    <h2 class="h6 fw-bold text-primary text-uppercase mb-3">4. Request Details &amp; Supporting Documents</h2>
+    <div class="mb-3">
+      <label for="{{ form.subject.id_for_label }}" class="form-label fw-semibold small">{{ form.subject.label }} *</label>
+      {{ form.subject }}
+      {% if form.subject.errors %}<div class="text-danger small mt-1">{{ form.subject.errors|join:', ' }}</div>{% endif %}
+    </div>
+    <div class="mb-3">
+      <label for="{{ form.description.id_for_label }}" class="form-label fw-semibold small">Detailed Description *</label>
+      {{ form.description }}
+      {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors|join:', ' }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.attachments.id_for_label }}" class="form-label fw-semibold small">Supporting Documents (Optional)</label>
+      {{ form.attachments }}
+      <div class="form-text">Accepted formats: PDF, JPG, JPEG, PNG. Max {{ max_upload_mb }} MB per file (up to 5 files).</div>
+      {% if form.attachments.errors %}<div class="text-danger small mt-1">{{ form.attachments.errors|join:', ' }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+    <a href="{% url 'portal:student_dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+    <button type="submit" class="btn btn-navy btn-lg px-4 d-inline-flex align-items-center gap-2">
+      <i data-lucide="send" style="width: 17px; height: 17px;"></i>
+      <span>{% if mode == 'complaint' %}Submit Complaint{% else %}Submit Application{% endif %}</span>
+    </button>
+  </div>
+</form>
+
+{{ categories_meta|json_script:"category-metadata" }}
+{{ dynamic_schemas|json_script:"category-schemas" }}
+<script>
+(function () {
+  const categoriesMeta = JSON.parse(document.getElementById('category-metadata').textContent);
+  const schemas = JSON.parse(document.getElementById('category-schemas').textContent);
+  const postedData = {
+    {% for k, v in request.POST.items %}
+      {% if k|slice:":4" == "dyn_" %}
+        "{{ k|escapejs }}": "{{ v|escapejs }}",
+      {% endif %}
+    {% endfor %}
+  };
+
+  const selectEl = document.getElementById('id_service_category');
+  const container = document.getElementById('dynamic-fields-container');
+  const guidanceBox = document.getElementById('category-guidance-box');
+  const guidanceTitle = document.getElementById('guidance-title');
+  const guidanceDept = document.getElementById('guidance-dept');
+  const guidanceDocs = document.getElementById('guidance-docs');
+
+  function renderDynamicFields() {
+    const catId = selectEl.value;
+    const meta = categoriesMeta[catId];
+    if (!meta) {
+      guidanceBox.classList.add('d-none');
+      container.innerHTML = '<div class="col-12 text-muted small">Select a category above to display relevant fields.</div>';
+      return;
+    }
+
+    guidanceTitle.textContent = meta.name;
+    guidanceDept.textContent = 'Typical Routing Office: ' + meta.suggested_dept;
+    guidanceDocs.textContent = meta.required_docs ? meta.required_docs : '';
+    guidanceBox.classList.remove('d-none');
+
+    const schema = schemas[meta.template_key] || schemas['general'] || [];
+    if (!schema.length) {
+      container.innerHTML = '';
+      return;
+    }
+
+    container.innerHTML = '';
+    schema.forEach(function (field) {
+      const col = document.createElement('div');
+      col.className = 'col-md-6';
+
+      const fieldName = 'dyn_' + field.name;
+      const existingVal = postedData[fieldName] || '';
+
+      const label = document.createElement('label');
+      label.className = 'form-label fw-semibold small';
+      label.htmlFor = fieldName;
+      label.textContent = field.label + (field.required ? ' *' : '');
+      col.appendChild(label);
+
+      if (field.type === 'select') {
+        const sel = document.createElement('select');
+        sel.name = fieldName;
+        sel.id = fieldName;
+        sel.className = 'form-select';
+        if (field.required) sel.required = true;
+
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = 'Select...';
+        sel.appendChild(emptyOpt);
+
+        (field.options || []).forEach(function (optVal) {
+          const opt = document.createElement('option');
+          opt.value = optVal;
+          opt.textContent = optVal;
+          if (existingVal === optVal) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        col.appendChild(sel);
+      } else {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.name = fieldName;
+        input.id = fieldName;
+        input.className = 'form-control';
+        input.placeholder = field.placeholder || '';
+        input.value = existingVal;
+        if (field.required) input.required = true;
+        col.appendChild(input);
+      }
+
+      container.appendChild(col);
+    });
+  }
+
+  if (selectEl) {
+    selectEl.addEventListener('change', renderDynamicFields);
+    renderDynamicFields();
+  }
+})();
+</script>

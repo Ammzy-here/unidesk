@@ -1,0 +1,249 @@
+{% extends 'base.html' %}
+{% block title %}Gemini – Your University Guide{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="ud-card overflow-hidden">
+      <!-- Chat Header -->
+      <div class="p-3 p-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: linear-gradient(90deg, #0f2557 0%, #1d4ed8 100%); color: #fff;">
+        <div class="d-flex align-items-center gap-3">
+          <div class="ai-avatar bg-white shadow-sm" style="width: 44px; height: 44px; border-radius: 12px;">
+            {% include 'partials/gemini_logo.html' with size=24 %}
+          </div>
+          <div>
+            <h1 class="h5 fw-bold mb-0">Gemini &ndash; Your University Guide</h1>
+            <div class="small text-white-50">
+              Powered by Google Gemini &middot; Guidance Assistant (No private record access)
+            </div>
+          </div>
+        </div>
+        <form method="post" action="{% url 'assistant:clear' %}" class="m-0">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-light">
+            <i data-lucide="rotate-ccw" style="width: 14px; height: 14px;"></i>
+            <span>Clear Chat</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Chat Body -->
+      <div class="ai-chat-shell">
+        <div class="ai-chat-messages" id="aiChatMessages" role="log" aria-label="Conversation">
+          <div class="ai-bubble-row">
+            <div class="ai-avatar ai-avatar-bot">
+              {% include 'partials/gemini_logo.html' with size=18 %}
+            </div>
+            <div class="ai-bubble ai-bubble-bot">
+              <strong>Hello{% if user.is_authenticated %}, {{ user.get_display_name }}{% endif %}!</strong> I am <strong>Gemini</strong>.<br>
+              Ask me how to apply for transcripts or degrees, submit a complaint, track your application status, or find the right university department.
+            </div>
+          </div>
+
+          {% for msg in chat_messages %}
+            <div class="ai-bubble-row {% if msg.sender == 'USER' %}is-user{% endif %}">
+              <div class="ai-avatar {% if msg.sender == 'USER' %}ai-avatar-user{% else %}ai-avatar-bot{% endif %}">
+                {% if msg.sender == 'USER' %}
+                  <i data-lucide="user" style="width: 18px; height: 18px;"></i>
+                {% else %}
+                  {% include 'partials/gemini_logo.html' with size=18 %}
+                {% endif %}
+              </div>
+              <div class="ai-bubble {% if msg.sender == 'USER' %}ai-bubble-user{% else %}ai-bubble-bot{% endif %}">
+                <div class="{% if msg.sender == 'USER' %}ai-user-text{% else %}ai-formatted-msg{% endif %}">{{ msg.content }}</div>
+                {% if msg.form_url %}
+                  <div class="mt-2 pt-2 border-top">
+                    <a href="{{ msg.form_url }}" class="btn btn-sm btn-outline-primary">
+                      Open Suggested Service Form &rarr;
+                    </a>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <!-- Suggested Questions + Input -->
+        <div class="p-3 bg-white border-top">
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            {% for q in suggested_questions %}
+              <button type="button" class="btn btn-sm btn-light border rounded-pill suggested-q-btn">
+                {{ q }}
+              </button>
+            {% endfor %}
+          </div>
+
+          <form id="aiChatForm" class="d-flex flex-column flex-sm-row gap-2">
+            {% csrf_token %}
+            <input type="text" id="aiMessageInput" aria-label="Your question" maxlength="2000" required class="form-control form-control-lg" placeholder="Ask about transcripts, complaints, required documents, or tracking..." autocomplete="off">
+            <button type="submit" id="aiSendBtn" class="btn btn-navy btn-lg px-4 flex-shrink-0">
+              <i data-lucide="send" style="width: 17px; height: 17px;"></i>
+              <span>Send</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Sidebar: Knowledge Base Preview -->
+  <div class="col-lg-4 d-flex flex-column gap-4">
+    <div class="ud-card p-4">
+      <h2 class="h6 fw-bold mb-2 d-flex align-items-center gap-2">
+        <i data-lucide="book-open" class="text-primary" style="width: 18px; height: 18px;"></i>
+        <span>University Guidance FAQs</span>
+      </h2>
+      <p class="small text-muted mb-3">
+        Sample procedures synced with Gemini. Always confirm official policies, fees, and deadlines with the responsible department.
+      </p>
+      <div class="accordion accordion-flush small" id="faqAccordion">
+        {% for faq in faqs %}
+          <div class="accordion-item">
+            <h3 class="accordion-header">
+              <button class="accordion-button collapsed px-0 py-2 small fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq-{{ faq.id }}">
+                {{ faq.question }}
+              </button>
+            </h3>
+            <div id="faq-{{ faq.id }}" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+              <div class="accordion-body px-0 pt-1 pb-2 text-muted">
+                {{ faq.answer }}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="ud-card p-4">
+      <h2 class="h6 fw-bold mb-2">Quick Portal Links</h2>
+      <div class="d-grid gap-2">
+        <a href="{% url 'portal:services' %}" class="btn btn-outline-primary btn-sm text-start">Explore All Services &rarr;</a>
+        <a href="{% if user.is_authenticated %}{% url 'portal:submit_application' %}{% else %}{% url 'accounts:login' %}?next={% url 'portal:submit_application' %}{% endif %}" class="btn btn-outline-primary btn-sm text-start">Submit Service Application &rarr;</a>
+        <a href="{% if user.is_authenticated %}{% url 'portal:submit_complaint' %}{% else %}{% url 'accounts:login' %}?next={% url 'portal:submit_complaint' %}{% endif %}" class="btn btn-outline-primary btn-sm text-start">Submit a Complaint &rarr;</a>
+        <a href="{% if user.is_authenticated %}{% url 'portal:track_applications' %}{% else %}{% url 'accounts:login' %}?next={% url 'portal:track_applications' %}{% endif %}" class="btn btn-outline-primary btn-sm text-start">Track My Application &rarr;</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const messagesEl = document.getElementById('aiChatMessages');
+  const formEl = document.getElementById('aiChatForm');
+  const inputEl = document.getElementById('aiMessageInput');
+  const sendBtn = document.getElementById('aiSendBtn');
+
+  document.querySelectorAll('.ai-formatted-msg').forEach(function (el) {
+    el.innerHTML = window.formatUniDeskText(el.textContent);
+  });
+
+  function scrollToBottom() {
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+  scrollToBottom();
+
+  const geminiLogoHtml = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" class="flex-shrink-0" aria-hidden="true"><path d="M12 2C12.35 7.45 16.55 11.65 22 12C16.55 12.35 12.35 16.55 12 22C11.65 16.55 7.45 12.35 2 12C7.45 11.65 11.65 7.45 12 2Z" fill="url(#ud-gemini-grad)"/></svg>';
+
+  function appendBubble(sender, text, extraHtml) {
+    const row = document.createElement('div');
+    row.className = 'ai-bubble-row' + (sender === 'user' ? ' is-user' : '');
+
+    const avatar = document.createElement('div');
+    avatar.className = 'ai-avatar ' + (sender === 'user' ? 'ai-avatar-user' : 'ai-avatar-bot');
+    avatar.innerHTML = sender === 'user' ? '<i data-lucide="user" style="width: 18px; height: 18px;"></i>' : geminiLogoHtml;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'ai-bubble ' + (sender === 'user' ? 'ai-bubble-user' : 'ai-bubble-bot');
+
+    if (sender === 'user') {
+      bubble.textContent = text;
+    } else {
+      bubble.innerHTML = window.formatUniDeskText(text) + (extraHtml || '');
+    }
+
+    row.appendChild(avatar);
+    row.appendChild(bubble);
+    messagesEl.appendChild(row);
+    if (window.lucide) window.lucide.createIcons();
+    scrollToBottom();
+    return row;
+  }
+
+  function appendLoadingBubble() {
+    const row = document.createElement('div');
+    row.className = 'ai-bubble-row';
+    row.id = 'aiLoadingRow';
+    row.innerHTML =
+      '<div class="ai-avatar ai-avatar-bot">' + geminiLogoHtml + '</div>' +
+      '<div class="ai-bubble ai-bubble-bot"><div class="typing-dots"><span></span><span></span><span></span></div></div>';
+    messagesEl.appendChild(row);
+    scrollToBottom();
+  }
+
+  function getCsrfToken() {
+    const input = formEl.querySelector('input[name="csrfmiddlewaretoken"]');
+    return input ? input.value : '';
+  }
+
+  async function sendMessage(text) {
+    const trimmed = (text || '').trim();
+    if (!trimmed || sendBtn.disabled) return;
+
+    appendBubble('user', trimmed);
+    inputEl.value = '';
+    sendBtn.disabled = true;
+    document.querySelectorAll('.suggested-q-btn').forEach(btn => { btn.disabled = true; });
+    appendLoadingBubble();
+
+    try {
+      const resp = await fetch('{% url "assistant:message_api" %}', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCsrfToken(),
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({ message: trimmed }),
+      });
+      const data = await resp.json();
+      const loader = document.getElementById('aiLoadingRow');
+      if (loader) loader.remove();
+
+      if (!resp.ok) {
+        appendBubble('bot', data.error || 'Could not process your request. Please try again.');
+      } else {
+        let extra = '';
+        if (data.notice) {
+          extra += '<div class="mt-2 p-2 rounded bg-light text-muted small border"><em>' + window.formatUniDeskText(data.notice) + '</em></div>';
+        }
+        if (data.suggested_category_url && data.suggested_category_name) {
+          const safeCatName = window.formatUniDeskText(data.suggested_category_name);
+          extra += '<div class="mt-2 pt-2 border-top"><a href="' + encodeURI(data.suggested_category_url) + '" class="btn btn-sm btn-outline-primary">Open Form: ' + safeCatName + ' &rarr;</a></div>';
+        }
+        appendBubble('bot', data.reply, extra);
+      }
+    } catch (err) {
+      const loader = document.getElementById('aiLoadingRow');
+      if (loader) loader.remove();
+      appendBubble('bot', 'Network error reaching Gemini. Please try again.');
+    } finally {
+      sendBtn.disabled = false;
+      document.querySelectorAll('.suggested-q-btn').forEach(btn => { btn.disabled = false; });
+      inputEl.focus();
+    }
+  }
+
+  formEl.addEventListener('submit', function (e) {
+    e.preventDefault();
+    sendMessage(inputEl.value);
+  });
+
+  document.querySelectorAll('.suggested-q-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      sendMessage(btn.textContent);
+    });
+  });
+})();
+</script>
+{% endblock %}

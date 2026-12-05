@@ -1,0 +1,125 @@
+<nav class="navbar navbar-expand-lg navbar-dark unidesk-navbar sticky-top">
+  <div class="container">
+    <a class="navbar-brand" href="{% url 'portal:landing' %}">
+      <span class="brand-mark">
+        <i data-lucide="graduation-cap" style="width: 20px; height: 20px;"></i>
+      </span>
+      <span>UniDesk</span>
+    </a>
+
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#unideskNav" aria-controls="unideskNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="unideskNav">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1 ms-lg-3">
+        <li class="nav-item">
+          <a class="nav-link {% if request.resolver_match.url_name == 'services' %}active{% endif %}" href="{% url 'portal:services' %}">
+            Services
+          </a>
+        </li>
+
+        {% if user.is_authenticated %}
+          {% if user.is_admin_user %}
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' or request.resolver_match.url_name == 'admin_application_manage' %}active{% endif %}" href="{% url 'portal:admin_dashboard' %}">
+                Admin Dashboard
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'admin_departments' %}active{% endif %}" href="{% url 'portal:admin_departments' %}">Departments</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'admin_categories' %}active{% endif %}" href="{% url 'portal:admin_categories' %}">Categories</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'admin_staff' %}active{% endif %}" href="{% url 'portal:admin_staff' %}">Staff</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'admin_faqs' %}active{% endif %}" href="{% url 'portal:admin_faqs' %}">FAQs</a>
+            </li>
+          {% elif user.is_staff_member %}
+            <li class="nav-item">
+              <a class="nav-link {% if 'staff_' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'portal:staff_dashboard' %}">
+                Department Workspace
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'track_applications' %}active{% endif %}" href="{% url 'portal:track_applications' %}">
+                Search Assigned Cases
+              </a>
+            </li>
+          {% else %}
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'student_dashboard' %}active{% endif %}" href="{% url 'portal:student_dashboard' %}">
+                Dashboard
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'submit_application' %}active{% endif %}" href="{% url 'portal:submit_application' %}">
+                Submit Application
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'submit_complaint' %}active{% endif %}" href="{% url 'portal:submit_complaint' %}">
+                Submit Complaint
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'track_applications' %}active{% endif %}" href="{% url 'portal:track_applications' %}">
+                Track Applications
+              </a>
+            </li>
+          {% endif %}
+        {% endif %}
+
+        <li class="nav-item">
+          <a class="nav-link {% if request.resolver_match.app_name == 'assistant' %}active{% endif %}" href="{% url 'assistant:chat' %}">
+            {% include 'partials/gemini_logo.html' with size=16 %}
+            <span>Gemini</span>
+          </a>
+        </li>
+      </ul>
+
+      <div class="d-flex align-items-center flex-wrap gap-2 mt-2 mt-lg-0">
+        {% if user.is_authenticated %}
+          <div class="dropdown">
+            <button class="btn btn-sm ud-user-dropdown-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i data-lucide="user-circle" style="width: 16px; height: 16px;"></i>
+              <span class="text-truncate" style="max-width: 170px;">{{ user.get_display_name }}</span>
+              <span class="badge bg-primary bg-opacity-75 d-none d-xl-inline">{{ user.get_role_display }}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+              <li>
+                <span class="dropdown-item-text small text-muted">
+                  {{ user.email }}
+                  {% if user.registration_number %}<br>Reg: {{ user.registration_number }}{% endif %}
+                  {% if user.department %}<br>Dept: {{ user.department.name }}{% endif %}
+                </span>
+              </li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="{% url 'portal:dashboard_redirect' %}">My Workspace</a></li>
+              <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">Profile Settings</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form method="post" action="{% url 'accounts:logout' %}" class="m-0">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item text-danger">Sign Out</button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        {% else %}
+          <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-outline-light px-3">
+            <i data-lucide="log-in" style="width: 15px; height: 15px;"></i>
+            <span>Sign In</span>
+          </a>
+          <a href="{% url 'accounts:register' %}" class="btn btn-sm btn-light text-primary fw-semibold px-3">
+            <i data-lucide="user-plus" style="width: 15px; height: 15px;"></i>
+            <span>Student Register</span>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>

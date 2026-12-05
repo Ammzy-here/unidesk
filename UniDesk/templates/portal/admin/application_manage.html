@@ -1,0 +1,270 @@
+{% extends 'base.html' %}
+{% load portal_tags %}
+{% block title %}Manage {{ application.reference_number }} – Admin – UniDesk{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+      <span class="ref-pill">{{ application.reference_number }}</span>
+      <span class="badge-status {{ application.current_status|status_badge_class }}">{{ application.get_current_status_display }}</span>
+      {% if application.is_complaint %}<span class="badge bg-warning text-dark">Complaint</span>{% endif %}
+    </div>
+    <h1 class="h3 fw-bold mb-1">{{ application.subject }}</h1>
+    <div class="small text-muted">
+      Student: <strong class="text-dark">{{ application.student_name }}</strong> ({{ application.registration_number }})
+      &middot; {{ application.service_category.name }}
+      &middot; Assigned: <strong class="text-dark">{{ application.assigned_department.name|default:"Unassigned" }}</strong>
+    </div>
+  </div>
+  <a href="{% url 'portal:admin_dashboard' %}" class="btn btn-outline-secondary btn-sm flex-shrink-0">
+    <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+    <span>Back to Admin Dashboard</span>
+  </a>
+</div>
+
+<div class="row g-4">
+  <!-- Unified Assignment & Status Panel (Single Simple Form) -->
+  <div class="col-lg-5 order-lg-2">
+    <div class="ud-card p-4 border-primary border-opacity-25 ud-sticky-panel">
+      <h2 class="h5 fw-bold mb-1 d-flex align-items-center gap-2">
+        <i data-lucide="send-to-back" class="text-primary" style="width: 19px; height: 19px;"></i>
+        <span>Assign Department &amp; Update Case</span>
+      </h2>
+      <p class="small text-muted mb-3">
+        {% if application.assigned_department %}
+          Assign or transfer this case, update its status, or leave a note in one step.
+        {% else %}
+          Select a department below to route this case and optionally set its status or note.
+        {% endif %}
+      </p>
+
+      {% if not application.assigned_department and suggested_department %}
+        <div class="alert alert-info small py-2 mb-3">
+          <strong>Suggested Department:</strong> {{ suggested_department.name }} (pre-selected below).
+        </div>
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action_type" value="manage_case">
+
+        {% if manage_form.errors %}
+          <div class="alert alert-danger small py-2" role="alert">{{ manage_form.errors }}</div>
+        {% endif %}
+        {% if assign_form.errors %}
+          <div class="alert alert-danger small py-2" role="alert">{{ assign_form.errors }}</div>
+        {% endif %}
+        {% if status_form.errors %}
+          <div class="alert alert-danger small py-2" role="alert">{{ status_form.errors }}</div>
+        {% endif %}
+
+        <div class="mb-3">
+          <label for="{{ manage_form.department.id_for_label }}" class="form-label small fw-semibold">{{ manage_form.department.label }}</label>
+          {{ manage_form.department }}
+        </div>
+
+        <div class="mb-3">
+          <label for="{{ manage_form.assigned_staff.id_for_label }}" class="form-label small fw-semibold">{{ manage_form.assigned_staff.label }}</label>
+          {{ manage_form.assigned_staff }}
+        </div>
+
+        <div class="mb-3">
+          <label for="{{ manage_form.new_status.id_for_label }}" class="form-label small fw-semibold">{{ manage_form.new_status.label }}</label>
+          {{ manage_form.new_status }}
+          <div class="d-flex flex-wrap gap-1 mt-2">
+            <button type="button" class="btn btn-sm btn-outline-primary quick-admin-status" data-status="{% if application.is_complaint %}INVESTIGATION_IN_PROGRESS{% else %}UNDER_REVIEW{% endif %}">
+              {% if application.is_complaint %}Investigate{% else %}Under Review{% endif %}
+            </button>
+            <button type="button" class="btn btn-sm btn-ud-amber quick-admin-status" data-status="ADDITIONAL_INFO_REQUIRED" data-comment="Please provide the missing supporting information or documents.">
+              Request Info
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-success quick-admin-status" data-status="APPROVED">
+              Approve
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary quick-admin-status" data-status="{% if application.is_complaint %}RESOLVED{% else %}COMPLETED{% endif %}">
+              {% if application.is_complaint %}Resolve{% else %}Complete{% endif %}
+            </button>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="{{ manage_form.student_comment.id_for_label }}" class="form-label small fw-semibold text-primary">{{ manage_form.student_comment.label }}</label>
+          {{ manage_form.student_comment }}
+        </div>
+
+        <div class="mb-3">
+          <label for="{{ manage_form.internal_note.id_for_label }}" class="form-label small fw-semibold text-warning-emphasis">{{ manage_form.internal_note.label }}</label>
+          {{ manage_form.internal_note }}
+        </div>
+
+        <button type="submit" class="btn btn-navy w-100 fw-semibold">
+          <i data-lucide="check-circle-2" style="width: 16px; height: 16px;"></i>
+          <span>{% if application.assigned_department %}Save Changes &amp; Routing{% else %}Assign Department &amp; Save{% endif %}</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Left Column: Info, Documents, Audit History -->
+  <div class="col-lg-7 order-lg-1 d-flex flex-column gap-4">
+    <div class="ud-card p-4">
+      <h2 class="h5 fw-bold mb-3">Applicant &amp; Request Details</h2>
+      <div class="row g-3 small mb-3">
+        <div class="col-sm-6">
+          <div class="text-muted">Student Name</div>
+          <div class="fw-semibold">{{ application.student_name }}</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted">Registration Number</div>
+          <div class="fw-semibold">{{ application.registration_number }}</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted">Academic Department &amp; Program</div>
+          <div class="fw-semibold">{{ application.student_department.name|default:"-" }} &middot; {{ application.degree_program }} {{ application.semester }}</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted">Submitted / Elapsed</div>
+          <div class="fw-semibold">{{ application.submitted_at|date:"M d, Y H:i" }} ({{ application.processing_hours }} hrs)</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted">Contact Email</div>
+          <div class="fw-semibold">{{ application.contact_email }}</div>
+        </div>
+        {% if application.phone_number %}
+          <div class="col-sm-6">
+            <div class="text-muted">Phone Number</div>
+            <div class="fw-semibold">{{ application.phone_number }}</div>
+          </div>
+        {% endif %}
+      </div>
+
+      {% if application.extra_details %}
+        <div class="bg-light rounded p-3 mb-3">
+          <div class="small fw-bold text-primary mb-2">Submitted Form Fields</div>
+          <div class="row g-2 small">
+            {% for label, val in application.extra_details.items %}
+              <div class="col-sm-6"><span class="text-muted">{{ label }}:</span> <strong>{{ val }}</strong></div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="small text-muted mb-1">Description</div>
+      <div class="p-3 bg-light rounded small" style="white-space: pre-line;">{{ application.description }}</div>
+    </div>
+
+    <!-- Attachments -->
+    <div class="ud-card p-4">
+      <h2 class="h6 fw-bold mb-3">Supporting Documents ({{ attachments|length }})</h2>
+      {% if attachments %}
+        <div class="list-group list-group-flush small">
+          {% for doc in attachments %}
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+              <div class="text-truncate">
+                <div class="fw-semibold text-truncate">{{ doc.original_filename }}</div>
+                <div class="text-muted" style="font-size: 0.76rem;">{{ doc.file_size_display }} &middot; {{ doc.uploaded_at|date:"M d, Y H:i" }}</div>
+              </div>
+              <a href="{% url 'portal:download_attachment' application.reference_number doc.id %}" class="btn btn-sm btn-outline-primary flex-shrink-0">
+                <i data-lucide="download" style="width: 14px; height: 14px;"></i>
+                <span>Download</span>
+              </a>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small text-muted mb-0">No attachments uploaded.</p>
+      {% endif %}
+    </div>
+
+    <!-- Audit History & Department Routing -->
+    <div class="ud-card p-4">
+      <h2 class="h5 fw-bold mb-3">Activity &amp; Routing History</h2>
+      <div class="d-flex flex-column gap-3 mb-4">
+        {% for entry in history_entries %}
+          <div class="border rounded-3 p-3 small">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <div>
+                <span class="badge-status {{ entry.new_status|status_badge_class }}">{{ entry.get_new_status_display }}</span>
+                {% if entry.department_at_time %}<span class="ms-2 fw-semibold">{{ entry.department_at_time.name }}</span>{% endif %}
+              </div>
+              <span class="text-muted">{{ entry.created_at|date:"M d, Y H:i" }}</span>
+            </div>
+            {% if entry.student_comment %}
+              <div class="public-comment-box p-2 mb-2">
+                <strong class="text-primary d-block" style="font-size: 0.74rem;">PUBLIC (STUDENT-VISIBLE)</strong>
+                {{ entry.student_comment }}
+              </div>
+            {% endif %}
+            {% if entry.internal_note %}
+              <div class="internal-note-box p-2 mb-2">
+                <strong class="text-warning-emphasis d-block" style="font-size: 0.74rem;">INTERNAL NOTE (STAFF/ADMIN ONLY)</strong>
+                {{ entry.internal_note }}
+              </div>
+            {% endif %}
+            {% if entry.updated_by %}
+              <div class="text-muted" style="font-size: 0.75rem;">By {{ entry.updated_by.get_display_name }} ({{ entry.updated_by.get_role_display }})</div>
+            {% endif %}
+          </div>
+        {% empty %}
+          <p class="text-muted small mb-0">No status history recorded yet.</p>
+        {% endfor %}
+      </div>
+
+      <h3 class="h6 fw-bold mb-2">Department Assignment Trail</h3>
+      <div class="d-flex flex-column gap-2 small">
+        {% for assign in assignments %}
+          <div class="p-2 bg-light rounded d-flex justify-content-between align-items-center gap-2">
+            <div>
+              <strong>{{ assign.department.name }}</strong>
+              {% if assign.assigned_staff %}<span class="text-muted">&middot; {{ assign.assigned_staff.get_display_name }}</span>{% endif %}
+              {% if assign.assignment_note %}<div class="text-muted">{{ assign.assignment_note }}</div>{% endif %}
+            </div>
+            <div class="text-end text-muted text-nowrap" style="font-size: 0.76rem;">
+              {{ assign.assigned_at|date:"M d, H:i" }}<br>
+              {% if assign.completed_at %}Completed {{ assign.completed_at|date:"M d, H:i" }}{% else %}Active{% endif %}
+            </div>
+          </div>
+        {% empty %}
+          <p class="text-muted small mb-0">Not assigned to a department yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const department = document.getElementById('{{ manage_form.department.id_for_label }}');
+  const staff = document.getElementById('{{ manage_form.assigned_staff.id_for_label }}');
+  const statusSelect = document.getElementById('{{ manage_form.new_status.id_for_label }}');
+  const commentField = document.getElementById('{{ manage_form.student_comment.id_for_label }}');
+
+  function filterStaff() {
+    if (!department || !staff) return;
+    for (const option of staff.options) {
+      if (!option.value) continue;
+      const depts = (option.dataset.departments || '').split(' ');
+      const allowed = department.value !== '' && depts.includes(department.value);
+      option.hidden = !allowed;
+      option.disabled = !allowed;
+      if (!allowed && option.selected) staff.value = '';
+    }
+  }
+  if (department) {
+    department.addEventListener('change', filterStaff);
+    filterStaff();
+  }
+
+  document.querySelectorAll('.quick-admin-status').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (statusSelect && btn.dataset.status) {
+        statusSelect.value = btn.dataset.status;
+      }
+      if (commentField && btn.dataset.comment && !commentField.value.trim()) {
+        commentField.value = btn.dataset.comment;
+      }
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Submit Application – UniDesk{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Submit a University Service Application</h1>
+        <p class="text-muted small mb-0">Complete one centralized form. UniDesk assigns a unique tracking number and routes it internally.</p>
+      </div>
+      <a href="{% url 'portal:submit_complaint' %}" class="btn btn-outline-primary btn-sm">Need to file a complaint instead?</a>
+    </div>
+
+    <div class="ud-card p-4 p-md-5">
+      {% include 'portal/partials/_dynamic_request_form.html' %}
+    </div>
+  </div>
+</div>
+{% endblock %}

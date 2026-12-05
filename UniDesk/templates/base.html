@@ -1,0 +1,50 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}UniDesk – One Portal, Every University Service{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f2557'/%3E%3Cpath d='M32 16 10 26l22 10 22-10-22-10zm-14 14v10c0 5 6.3 9 14 9s14-4 14-9V30l-14 6.4L18 30z' fill='%23ffffff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/unidesk.css' %}?v=5">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute;visibility:hidden;" aria-hidden="true">
+    <defs>
+      <linearGradient id="ud-gemini-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#1BA1E3"/>
+        <stop offset="38%" stop-color="#4285F4"/>
+        <stop offset="72%" stop-color="#9B72CB"/>
+        <stop offset="100%" stop-color="#D96570"/>
+      </linearGradient>
+    </defs>
+  </svg>
+  {% include 'partials/navbar.html' %}
+
+  <main>
+    {% block fullwidth_top %}{% endblock %}
+    <div class="container py-4 ud-animate-in">
+      {% include 'partials/messages.html' %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="unidesk-footer py-4 mt-5">
+    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+      <div>
+        <strong class="text-dark">UniDesk</strong> &mdash; One Portal, Every University Service.
+      </div>
+      <div class="small">
+        Centralized Student Services, Internal Department Processing &amp; Transparent Tracking
+      </div>
+    </div>
+  </footer>
+
+  <script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'vendor/lucide.min.js' %}"></script>
+  <script src="{% static 'js/unidesk.js' %}?v=4"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

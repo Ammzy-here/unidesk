@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Student Registration – UniDesk{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-3">
+  <div class="col-lg-8 col-xl-7">
+    <div class="ud-card p-4 p-md-5">
+      <div class="mb-4">
+        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill fw-semibold mb-2">
+          Student Onboarding
+        </span>
+        <h1 class="h3 fw-bold mb-1">Register Your Student Account</h1>
+        <p class="text-muted small mb-0">
+          One account lets you submit applications, upload supporting documents, report complaints, and track progress online.
+        </p>
+      </div>
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2 small">{{ form.non_field_errors|join:', ' }}</div>
+        {% endif %}
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label for="{{ form.full_name.id_for_label }}" class="form-label fw-semibold small">{{ form.full_name.label }} *</label>
+            {{ form.full_name }}
+            {% if form.full_name.errors %}<div class="text-danger small mt-1">{{ form.full_name.errors|join:', ' }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label for="{{ form.registration_number.id_for_label }}" class="form-label fw-semibold small">{{ form.registration_number.label }} *</label>
+            {{ form.registration_number }}
+            {% if form.registration_number.errors %}<div class="text-danger small mt-1">{{ form.registration_number.errors|join:', ' }}</div>{% endif %}
+          </div>
+
+          <div class="col-md-6">
+            <label for="{{ form.email.id_for_label }}" class="form-label fw-semibold small">{{ form.email.label }} *</label>
+            {{ form.email }}
+            {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors|join:', ' }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label for="{{ form.phone_number.id_for_label }}" class="form-label fw-semibold small">{{ form.phone_number.label }}</label>
+            {{ form.phone_number }}
+            {% if form.phone_number.errors %}<div class="text-danger small mt-1">{{ form.phone_number.errors|join:', ' }}</div>{% endif %}
+          </div>
+
+          <div class="col-md-5">
+            <label for="{{ form.department.id_for_label }}" class="form-label fw-semibold small">{{ form.department.label }} *</label>
+            {{ form.department }}
+            {% if form.department.errors %}<div class="text-danger small mt-1">{{ form.department.errors|join:', ' }}</div>{% endif %}
+          </div>
+          <div class="col-md-4">
+            <label for="{{ form.degree_program.id_for_label }}" class="form-label fw-semibold small">{{ form.degree_program.label }} *</label>
+            {{ form.degree_program }}
+            {% if form.degree_program.errors %}<div class="text-danger small mt-1">{{ form.degree_program.errors|join:', ' }}</div>{% endif %}
+          </div>
+          <div class="col-md-3">
+            <label for="{{ form.semester.id_for_label }}" class="form-label fw-semibold small">{{ form.semester.label }}</label>
+            {{ form.semester }}
+            {% if form.semester.errors %}<div class="text-danger small mt-1">{{ form.semester.errors|join:', ' }}</div>{% endif %}
+          </div>
+
+          <div class="col-md-6">
+            <label for="{{ form.password1.id_for_label }}" class="form-label fw-semibold small">Password *</label>
+            {{ form.password1 }}
+            {% if form.password1.errors %}<div class="text-danger small mt-1">{{ form.password1.errors|join:', ' }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label for="{{ form.password2.id_for_label }}" class="form-label fw-semibold small">Confirm Password *</label>
+            {{ form.password2 }}
+            {% if form.password2.errors %}<div class="text-danger small mt-1">{{ form.password2.errors|join:', ' }}</div>{% endif %}
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-navy btn-lg w-100 mt-4 d-flex align-items-center justify-content-center gap-2">
+          <i data-lucide="user-plus" style="width: 18px; height: 18px;"></i>
+          <span>Create Student Account</span>
+        </button>
+      </form>
+
+      <div class="text-center border-top pt-3 mt-3 small">
+        <span class="text-muted">Already have a UniDesk account?</span>
+        <a href="{% url 'accounts:login' %}" class="fw-semibold text-decoration-none ms-1">Sign In</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

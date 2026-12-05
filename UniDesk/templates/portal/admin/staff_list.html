@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}Manage Staff Accounts – Admin – UniDesk{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Department Staff Accounts &amp; Permissions</h1>
+    <p class="text-muted small mb-0">Assign staff to departments, grant additional department access, and configure approval rights.</p>
+  </div>
+  <a href="{% url 'portal:admin_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+    <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+    <span>Admin Dashboard</span>
+  </a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="ud-card p-4">
+      <h2 class="h5 fw-bold mb-3">{% if editing %}Edit Staff Account{% else %}Create Staff Account{% endif %}</h2>
+      <form method="post">
+        {% csrf_token %}
+        {% if editing %}<input type="hidden" name="instance_id" value="{{ editing.id }}">{% endif %}
+        {% if form.errors %}
+          <div class="alert alert-danger small py-2">{{ form.errors }}</div>
+        {% endif %}
+        <div class="mb-2">
+          <label for="{{ form.username.id_for_label }}" class="form-label small fw-semibold">Username *</label>
+          {{ form.username }}
+        </div>
+        <div class="mb-2">
+          <label for="{{ form.full_name.id_for_label }}" class="form-label small fw-semibold">Full Name *</label>
+          {{ form.full_name }}
+        </div>
+        <div class="mb-2">
+          <label for="{{ form.email.id_for_label }}" class="form-label small fw-semibold">Email *</label>
+          {{ form.email }}
+        </div>
+        <div class="mb-2">
+          <label for="{{ form.department.id_for_label }}" class="form-label small fw-semibold">Primary Department *</label>
+          {{ form.department }}
+        </div>
+        <div class="mb-2">
+          <label for="{{ form.authorized_departments.id_for_label }}" class="form-label small fw-semibold">Additional Authorized Departments</label>
+          {{ form.authorized_departments }}
+        </div>
+        <div class="mb-2">
+          <label for="{{ form.phone_number.id_for_label }}" class="form-label small fw-semibold">Phone</label>
+          {{ form.phone_number }}
+        </div>
+        <div class="mb-2">
+          <label for="{{ form.password.id_for_label }}" class="form-label small fw-semibold">Password</label>
+          {{ form.password }}
+          <div class="form-text">{{ form.password.help_text }}</div>
+        </div>
+        <div class="form-check mb-2">
+          {{ form.can_approve_requests }}
+          <label for="{{ form.can_approve_requests.id_for_label }}" class="form-check-label small fw-semibold">Authorized Approver (Can Approve Forwarded Cases)</label>
+        </div>
+        <div class="form-check mb-3">
+          {{ form.is_active }}
+          <label for="{{ form.is_active.id_for_label }}" class="form-check-label small fw-semibold">Account Active</label>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-navy flex-grow-1">Save Staff Account</button>
+          {% if editing %}<a href="{% url 'portal:admin_staff' %}" class="btn btn-outline-secondary">Cancel</a>{% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="ud-card p-4">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Staff Member</th>
+              <th>Primary Dept</th>
+              <th>Extra Authorized Depts</th>
+              <th>Approver</th>
+              <th>Status</th>
+              <th class="text-end">Edit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for staff in staff_users %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ staff.get_display_name }}</div>
+                  <div class="text-muted">{{ staff.email }}</div>
+                </td>
+                <td>{{ staff.department.name|default:"-" }}</td>
+                <td>
+                  {% for d in staff.authorized_departments.all %}
+                    <span class="badge bg-light text-dark border">{{ d.code }}</span>
+                  {% empty %}
+                    <span class="text-muted">-</span>
+                  {% endfor %}
+                </td>
+                <td>
+                  {% if staff.can_approve_requests %}<span class="badge bg-success">Yes</span>
+                  {% else %}<span class="badge bg-light text-muted border">Reviewer</span>{% endif %}
+                </td>
+                <td>
+                  {% if staff.is_active %}<span class="badge bg-success bg-opacity-10 text-success">Active</span>
+                  {% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}
+                </td>
+                <td class="text-end"><a href="?edit={{ staff.id }}" class="btn btn-sm btn-outline-primary">Edit</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
